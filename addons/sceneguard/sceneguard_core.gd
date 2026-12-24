@@ -6,6 +6,7 @@ const HOST := "127.0.0.1"
 const RECONNECT_SEC := 1.0
 
 const VALID_CHECKS := ["layout", "signals", "paths"]
+const IGNORE_OVERLAP_GROUP := "sceneguard_ignore_overlap"
 
 static func make_hello(role: String) -> Dictionary:
 	return {
@@ -184,6 +185,10 @@ static func _is_overlap_candidate(node: Node) -> bool:
 	# Avoid false positives from containers/backgrounds that intentionally contain or
 	# underlay other visible controls; compare only leaf-like visible controls.
 	if not _is_visible_control(node):
+		return false
+	# Add intentional overlays to this group in the scene's Node dock to suppress
+	# overlap reports involving that control without hiding other layout issues.
+	if node.is_in_group(IGNORE_OVERLAP_GROUP):
 		return false
 	if node is Container:
 		return false

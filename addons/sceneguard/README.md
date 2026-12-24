@@ -17,7 +17,11 @@ Or copy this `sceneguard` folder into your project's `addons/` directory, then:
 
 Both connect to `ws://127.0.0.1:6550`, where the `sceneguard-mcp` Node process listens. The runtime autoload does nothing in exported release builds unless `SCENEGUARD_ENABLE_RUNTIME=1` is set.
 
-The MCP server doesn't edit scenes. It reads the scene tree and returns issues, and leaves the fixing to you or your agent.
+The MCP server reads the scene tree and reports issues. It does not edit scenes.
+
+## Ignore intentional overlaps
+
+SceneGuard may report controls that are meant to overlap, such as a button over an image. To suppress overlap reports for a control, add it to the `sceneguard_ignore_overlap` group in Godot's **Node → Groups** panel. This only skips that control in overlap checks; layout overflow, size, and offscreen checks still run.
 
 Full docs: https://github.com/ONIONS-X/sceneguard-mcp
 

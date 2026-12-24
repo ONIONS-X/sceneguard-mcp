@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-A read-only MCP server for Godot 4. It gives AI agents one tool, `audit_scene`, that reports UI layout problems, broken signal connections, and NodePaths that no longer resolve, in the scene open in the editor or in the running game.
+SceneGuard MCP checks Godot 4 scenes for common UI and connection problems. Its `audit_scene` tool checks either the scene open in the editor or the running game. It only reports issues; it does not change your project.
 
 [![npm](https://img.shields.io/npm/v/sceneguard-mcp.svg)](https://www.npmjs.com/package/sceneguard-mcp)
 [![CI](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml)
@@ -13,11 +13,11 @@ Site: https://onions-x.github.io/sceneguard-mcp/ · npm: https://www.npmjs.com/p
 
 | Group | Codes | What it looks at |
 | --- | --- | --- |
-| `layout` | `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE` | Visible `Control` nodes: children sticking out of their parent, leaf siblings overlapping, controls fully offscreen, zero or negative sizes |
+| `layout` | `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE` | Visible `Control` nodes: children outside their parent, overlapping sibling controls, controls fully offscreen, and zero or negative sizes |
 | `signals` | `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD` | Connections whose target was freed or whose method no longer exists |
 | `paths` | `BAD_NODE_PATH` | Exported or script-level `NodePath` properties pointing at a missing node |
 
-The server has no editing, file, shell, or screenshot tools, and it doesn't parse `.tscn` files. It talks to a small Godot addon, so Godot has to be open with the editor plugin enabled, or running with the runtime autoload.
+SceneGuard needs the Godot addon and a live connection: open the editor with the plugin enabled, or run the game with the runtime autoload. It cannot inspect `.tscn` files offline. The MCP server has no tools for editing scenes, reading files, running shell commands, or taking screenshots.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ From your project folder, or pass the folder as an argument:
 npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"
 ```
 
-This copies `addons/sceneguard/`, enables the editor plugin, and registers the `SceneGuardRuntime` autoload. It leaves the rest of `project.godot` alone and is safe to run again.
+This copies `addons/sceneguard/`, enables the editor plugin, and adds the `SceneGuardRuntime` autoload. It leaves other `project.godot` settings alone. You can run it again safely.
 
 Installing from GitHub works too:
 
@@ -43,7 +43,7 @@ Installing from GitHub works too:
 npx -y github:ONIONS-X/sceneguard-mcp install-addon "D:/Path/To/YourGame"
 ```
 
-Or do it by hand: grab the addon zip from the [latest release](https://github.com/ONIONS-X/sceneguard-mcp/releases/latest), unpack it in your project root, enable **SceneGuard** under **Project → Project Settings → Plugins**, and add `res://addons/sceneguard/runtime_bridge.gd` as an autoload named `SceneGuardRuntime`. You only need the plugin for editor audits and the autoload for running-game audits, so enabling just one is fine.
+To install by hand, download the addon zip from the [latest release](https://github.com/ONIONS-X/sceneguard-mcp/releases/latest) and unpack it in your project folder. Enable **SceneGuard** under **Project → Project Settings → Plugins** for editor checks. For running-game checks, add `res://addons/sceneguard/runtime_bridge.gd` as an autoload named `SceneGuardRuntime`. You can enable either one or both.
 
 ### 2. Point your MCP client at the server
 
@@ -92,7 +92,7 @@ Or do it by hand: grab the addon zip from the [latest release](https://github.co
 
 ### 3. Ask for an audit
 
-Open the scene in Godot, or run the game for runtime UI, then ask something like:
+Open a scene in Godot or run the game, then ask your MCP client:
 
 > Audit the running game with `audit_scene`, group the issues by code, and suggest a fix for each.
 
@@ -125,7 +125,7 @@ Calling `audit_scene` with `{"root": "running"}` returns:
 }
 ```
 
-Errors come back as:
+If the server cannot complete a check, it returns an error like this:
 
 ```json
 {"ok":false,"error":{"code":"NO_CONNECTION","msg":"No Godot bridge connected on 127.0.0.1:6550"}}
@@ -143,13 +143,14 @@ Error codes: `NO_CONNECTION`, `MULTIPLE_CONNECTIONS`, `NO_SCENE`, `BAD_ROOT`, `T
 | `max_issues` | `100` | 1 to 500. Results are sorted by a stable key and cut off at this count. |
 | `project` | none | Project name filter, for when more than one editor or game is connected. |
 
-`root: "scene"` goes to the editor plugin, `root: "running"` goes to the runtime autoload, and a node path prefers the running game with the editor as fallback. If several bridges match, pass `project`; otherwise you get `MULTIPLE_CONNECTIONS` with the connected project names.
+Use `root: "scene"` to check the editor scene and `root: "running"` to check the running game. A node path checks the running game first, then the editor. If several Godot projects are connected, set `project` to choose one; otherwise SceneGuard returns `MULTIPLE_CONNECTIONS` with their names.
 
 ## Things to know
 
-- **It needs a live Godot connection.** If Godot isn't open (or the game isn't running), you get `NO_CONNECTION`. There is no offline `.tscn` parser.
-- **Runtime-built UI only appears in runtime audits.** Editor audits see the saved scene; UI created in GDScript shows up with `root: "running"`.
-- **`OVERLAP` is a heuristic.** Leaf siblings that are meant to sit on top of each other (a button over a decorative image, for example) will be reported. There is no ignore list yet. `OVERFLOW` allows 1px of rounding, and containers and controls with visible `Control` children are skipped for overlaps.
+- **Godot must be connected.** If neither the editor nor the game is connected, SceneGuard returns `NO_CONNECTION`. It does not read `.tscn` files offline.
+- **Runtime UI needs a runtime check.** The editor sees the saved scene. To check UI created by GDScript, run the game and use `root: "running"`.
+- **Overlap checks can report intentional overlaps.** Add a control to the `sceneguard_ignore_overlap` group in Godot's **Node → Groups** panel to skip it in overlap checks. Other layout checks still include it. Containers and controls with visible `Control` children are skipped; overflow checks allow 1px for rounding.
+- **This is a structural check, not a full QA suite.** It does not judge visual design, test multiple resolutions, or inspect gameplay logic, animations, rendering, or performance. Review reported issues in your project.
 - **Signals:** editor-internal connections (`Class::method`), custom callables, and (in editor audits) targets outside the edited scene are ignored.
 - **Paths:** only script variables are checked, not built-in engine properties.
 - **One request at a time, 3 second timeout.** Very large scenes with expensive property getters can hit the limit; lower `depth` or run fewer checks.
@@ -212,6 +213,12 @@ npm start
 ```
 
 `npm test` builds the TypeScript and runs the test suite: bridge routing, response validation, port conflicts, browser-origin rejection, frame size limits, and the `install-addon` CLI. Tests use ports 17600-17612 so they don't clash with a server running on 6550.
+
+The Godot audit core also has a small integration check. Run it with Godot 4.8 or newer:
+
+```sh
+godot --headless --path . --script tests/godot/sceneguard_core_test.gd
+```
 
 ## License
 
