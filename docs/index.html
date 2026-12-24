@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SceneGuard MCP — Godot 4 UI Layout, Signal &amp; NodePath Audit MCP Server</title>
+  <meta name="description" content="SceneGuard MCP is a read-only Godot 4 MCP server that gives AI agents deterministic UI layout, signal, and NodePath diagnostics for editor scenes and running games.">
+  <meta name="keywords" content="Godot MCP, Godot 4 MCP server, Godot UI debugging, Godot layout audit, Model Context Protocol, MCP server, GDScript, AI game development, Claude MCP, Cursor MCP, OpenCode MCP">
+  <meta name="author" content="ONIONS-X">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SceneGuard MCP">
+  <meta property="og:title" content="SceneGuard MCP — Godot 4 Scene &amp; UI Audit MCP Server">
+  <meta property="og:description" content="Read-only Godot 4 MCP server for AI agents: deterministic UI layout, signal, and NodePath audits for editor scenes and running games.">
+  <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/">
+  <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/icon.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SceneGuard MCP — Godot 4 UI Audit MCP Server">
+  <meta name="twitter:description" content="Give AI agents read-only Godot 4 scene and UI diagnostics through one deterministic MCP tool.">
+  <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/icon.png">
+
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111b2e;
+      --panel-2: #16233b;
+      --border: #24344f;
+      --text: #e6edf7;
+      --muted: #9fb0c9;
+      --accent: #2dd4bf;
+      --accent-2: #38bdf8;
+      --code: #0a1020;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 50% -200px, #16324b 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+    header.nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 0; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+    .brand img { width: 36px; height: 36px; border-radius: 9px; }
+    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.95rem; }
+    .hero { padding: 56px 0 36px; display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 36px; align-items: center; }
+    .eyebrow { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.78rem; }
+    h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.08; letter-spacing: -0.035em; margin: 12px 0 16px; }
+    h1 span { color: var(--accent); }
+    .lead { font-size: 1.16rem; color: var(--muted); max-width: 640px; margin: 0 0 24px; }
+    .hero-icon { display: flex; justify-content: center; }
+    .hero-icon img { width: min(230px, 60vw); border-radius: 28px; box-shadow: 0 24px 70px rgba(45,212,191,.18); }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 11px 18px; border-radius: 10px; font-weight: 700; font-size: 0.95rem;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #052e2b; }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+    .badges img { height: 22px; }
+    section { padding: 34px 0; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -0.02em; margin: 0 0 14px; }
+    h3 { margin: 22px 0 8px; font-size: 1.08rem; }
+    p, li { color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .card h3 { margin-top: 0; color: var(--text); }
+    .card p { margin: 0; font-size: 0.95rem; }
+    .step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; margin: 18px 0; }
+    .step-num {
+      width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center;
+      background: rgba(45,212,191,.14); color: var(--accent); font-weight: 800; border: 1px solid rgba(45,212,191,.35);
+    }
+    .step h3 { margin: 3px 0 8px; }
+    pre {
+      background: var(--code); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    :not(pre) > code {
+      background: rgba(148,163,184,.12); border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 6px; font-size: 0.9em; color: #d7e5f8;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.94rem; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--panel-2); color: var(--text); }
+    tr:last-child td { border-bottom: 0; }
+    td { color: var(--muted); }
+    details { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; background: var(--panel); margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 700; color: var(--text); }
+    details p { margin: 10px 0 0; }
+    footer { border-top: 1px solid var(--border); margin-top: 30px; padding: 26px 0 40px; color: var(--muted); font-size: 0.9rem; }
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; padding-top: 34px; }
+      .hero-icon { order: -1; justify-content: flex-start; }
+      .hero-icon img { width: 96px; }
+      .grid, .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "SceneGuard MCP",
+        "alternateName": "sceneguard-mcp",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "description": "Read-only Godot 4 MCP server that gives AI agents deterministic UI layout, signal, and NodePath diagnostics for editor scenes and running games.",
+        "url": "https://onions-x.github.io/sceneguard-mcp/",
+        "codeRepository": "https://github.com/ONIONS-X/sceneguard-mcp",
+        "programmingLanguage": ["TypeScript", "GDScript"],
+        "license": "https://opensource.org/licenses/MIT",
+        "softwareRequirements": "Godot 4.x, Node.js 20+, an MCP stdio client",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "keywords": ["Godot MCP", "Godot 4", "MCP server", "Model Context Protocol", "Godot UI testing", "scene debugging", "GDScript", "AI game development"]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is there an MCP server for Godot 4?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. SceneGuard MCP is a read-only MCP server built for Godot 4 scene and UI diagnostics, providing layout, signal connection, and NodePath checks in the editor and running games." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can AI agents find Godot UI layout bugs automatically?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. With SceneGuard MCP connected, an agent calls audit_scene to retrieve deterministic OVERFLOW, OVERLAP, OFFSCREEN, and NEG_SIZE issues with node paths and rectangles." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does SceneGuard work with runtime-generated Godot UI?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Add runtime_bridge.gd as the SceneGuardRuntime autoload and audit with root set to running. This works for UI created in GDScript, dynamic lists, and Companion Mode layouts, including while the game is paused." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is SceneGuard read-only?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The MCP server exposes only audit_scene. It does not edit scenes, modify files, take screenshots, or provide generic file and editor tools." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="nav">
+      <a class="brand" href="./">
+        <img src="icon.png" alt="SceneGuard icon">
+        <span>SceneGuard MCP</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#quick-start">Quick start</a>
+        <a href="#features">Features</a>
+        <a href="#tool">Tool</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Godot 4 · MCP · Read-only diagnostics</div>
+          <h1>Let AI agents <span>see and fix</span> your Godot 4 UI.</h1>
+          <p class="lead">SceneGuard MCP is a read-only Model Context Protocol server that gives AI coding agents deterministic layout, signal, and NodePath diagnostics for Godot editor scenes and running games.</p>
+          <div class="cta-row">
+            <a class="btn primary" href="#quick-start">Install in 2 steps</a>
+            <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">View on GitHub</a>
+          </div>
+          <div class="badges">
+            <img src="https://img.shields.io/github/stars/ONIONS-X/sceneguard-mcp?style=flat" alt="GitHub stars">
+            <img src="https://img.shields.io/npm/v/sceneguard-mcp.svg" alt="npm version">
+            <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT license">
+            <img src="https://img.shields.io/badge/MCP-stdio-22c55e.svg" alt="MCP stdio server">
+          </div>
+        </div>
+        <div class="hero-icon">
+          <img src="icon.png" alt="SceneGuard shield icon with SG monogram">
+        </div>
+      </section>
+
+      <section id="features">
+        <h2>Why SceneGuard MCP?</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>One focused tool</h3>
+            <p><code>audit_scene</code> returns deterministic layout, signal, and NodePath issues. No bloated tool list, no editing, no screenshots.</p>
+          </article>
+          <article class="card">
+            <h3>Editor + running game</h3>
+            <p>Audit the scene open in Godot with <code>root: "scene"</code>, or live runtime-generated UI with <code>root: "running"</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Built for AI workflows</h3>
+            <p>Stable JSON, explicit error codes, exact node paths, and a hard issue cap make results easy for agents to reason about.</p>
+          </article>
+          <article class="card">
+            <h3>Safe by default</h3>
+            <p>Localhost-only WebSocket bridge, read-only MCP tool, no file I/O tools. Runtime bridge pauses safely and disables itself in release builds.</p>
+          </article>
+          <article class="card">
+            <h3>Works with Godot 4</h3>
+            <p>Editor plugin for scene audits plus an optional autoload for running games, dynamic GDScript UI, and Companion Mode layouts.</p>
+          </article>
+          <article class="card">
+            <h3>Simple install</h3>
+            <p>One command installs the Godot addon, enables the plugin, and configures the runtime autoload. Your MCP client runs <code>npx -y sceneguard-mcp</code>.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="quick-start">
+        <h2>Quick start</h2>
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h3>Install the Godot addon</h3>
+            <pre><code>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code></pre>
+            <p>Until npm publishing is live, use <code>npx -y github:ONIONS-X/sceneguard-mcp install-addon "D:/Path/To/YourGame"</code>.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Add SceneGuard to your MCP client</h3>
+            <p>OpenCode <code>opencode.jsonc</code>:</p>
+            <pre><code>{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "sceneguard": {
+        "type": "local",
+        "command": ["npx", "-y", "sceneguard-mcp"]
+      }
+    }
+  }
+}</code></pre>
+            <p>Claude Desktop / Cursor <code>mcpServers</code> shape:</p>
+            <pre><code>{
+  "mcpServers": {
+    "sceneguard": {
+      "command": "npx",
+      "args": ["-y", "sceneguard-mcp"]
+    }
+  }
+}</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h3>Ask your agent to audit</h3>
+            <pre><code>Use audit_scene with root "running" and checks ["layout", "signals", "paths"]. Group issues by code and suggest fixes.</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="tool">
+        <h2>Tool reference</h2>
+        <div class="two-col">
+          <div>
+            <h3>Input</h3>
+            <pre><code>{
+  root?: string;        // "scene" | "running" | node path
+  checks?: Array&lt;"layout" | "signals" | "paths"&gt;;
+  depth?: number;       // 0..64, default 16
+  max_issues?: number;  // 1..500, default 100
+  project?: string;     // optional Godot project filter
+}</code></pre>
+          </div>
+          <div>
+            <h3>Output</h3>
+            <pre><code>{
+  "ok": true,
+  "root": "res://src/ui/desk_view.tscn",
+  "source": "scene",
+  "issues": [],
+  "stats": {
+    "scanned": 11,
+    "issues": 0,
+    "truncated": false,
+    "checks": ["layout", "signals", "paths"]
+  }
+}</code></pre>
+          </div>
+        </div>
+
+        <h3>Issue codes</h3>
+        <table>
+          <thead>
+            <tr><th>Group</th><th>Codes</th><th>Meaning</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Layout</td><td><code>NEG_SIZE</code>, <code>OFFSCREEN</code>, <code>OVERFLOW</code>, <code>OVERLAP</code></td><td>Visible Control sizing, placement, parent overflow, and sibling overlap issues.</td></tr>
+            <tr><td>Signals</td><td><code>SIG_MISSING_TARGET</code>, <code>SIG_MISSING_METHOD</code></td><td>Signal connections whose target is freed/invalid or whose method is missing.</td></tr>
+            <tr><td>Paths</td><td><code>BAD_NODE_PATH</code></td><td>Script-variable or exported NodePath properties pointing to a missing node.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Error codes</h3>
+        <p><code>NO_CONNECTION</code>, <code>MULTIPLE_CONNECTIONS</code>, <code>NO_SCENE</code>, <code>BAD_ROOT</code>, <code>TIMEOUT</code>, <code>BAD_RESPONSE</code>, <code>INTERNAL</code></p>
+      </section>
+
+      <section id="faq">
+        <h2>Frequently asked questions</h2>
+        <details open>
+          <summary>Is there an MCP server for Godot 4?</summary>
+          <p>Yes. SceneGuard MCP is a read-only MCP server built for Godot 4 scene and UI diagnostics, providing layout, signal connection, and NodePath checks in the editor and running games.</p>
+        </details>
+        <details>
+          <summary>Can AI agents find Godot UI layout bugs automatically?</summary>
+          <p>Yes. With SceneGuard MCP connected, an agent calls <code>audit_scene</code> to retrieve deterministic <code>OVERFLOW</code>, <code>OVERLAP</code>, <code>OFFSCREEN</code>, and <code>NEG_SIZE</code> issues with node paths and rectangles.</p>
+        </details>
+        <details>
+          <summary>Does SceneGuard work with runtime-generated Godot UI?</summary>
+          <p>Yes. Add <code>runtime_bridge.gd</code> as the <code>SceneGuardRuntime</code> autoload and audit with <code>root: "running"</code>. This works for UI created in GDScript, dynamic lists, and Companion Mode layouts, including while the game is paused.</p>
+        </details>
+        <details>
+          <summary>Is SceneGuard read-only?</summary>
+          <p>Yes. The MCP server exposes only <code>audit_scene</code>. It does not edit scenes, modify files, take screenshots, or provide generic file and editor tools. The Godot bridge listens only on localhost.</p>
+        </details>
+        <details>
+          <summary>Does SceneGuard parse .tscn files without Godot running?</summary>
+          <p>No. SceneGuard is a live bridge: Godot must be open with the editor plugin enabled, or the game running with the runtime autoload. This keeps results accurate for runtime-generated UI and avoids a partial .tscn parser.</p>
+        </details>
+        <details>
+          <summary>Which MCP clients work with SceneGuard?</summary>
+          <p>Any client that supports local stdio MCP servers, including OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, Cline, Windsurf, Zed, and JetBrains AI clients.</p>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <p>SceneGuard MCP is open source under the MIT license. <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a> · <a href="https://www.npmjs.com/package/sceneguard-mcp">npm</a> · <a href="llms.txt">llms.txt</a> · <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/docs/DISCOVERABILITY.md">Discoverability guide</a></p>
+    </footer>
+  </div>
+</body>
+</html>

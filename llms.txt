@@ -1,0 +1,69 @@
+# SceneGuard MCP
+
+> SceneGuard MCP is a read-only Godot 4 MCP server for deterministic UI layout, signal, and NodePath audits in the Godot editor and running games.
+
+SceneGuard MCP exposes exactly one MCP tool, `audit_scene`. It connects AI coding agents (OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, and other MCP stdio clients) to a Godot 4 editor plugin or runtime autoload over a localhost WebSocket bridge.
+
+## Key facts
+
+- Package: `sceneguard-mcp` on npm (Node.js 20+)
+- MCP Registry name: `io.github.onions-x/sceneguard`
+- Repository: https://github.com/ONIONS-X/sceneguard-mcp
+- Website: https://onions-x.github.io/sceneguard-mcp/
+- License: MIT
+- Transport: local stdio MCP server; WebSocket bridge on `127.0.0.1:6550`
+- Tool name: `audit_scene`
+- Read-only: yes; no scene edits, no file I/O tools, no screenshots, no `.tscn` parser
+
+## Install
+
+```sh
+npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"
+```
+
+MCP client command:
+
+```json
+{
+  "command": "npx",
+  "args": ["-y", "sceneguard-mcp"]
+}
+```
+
+This copies `addons/sceneguard` into the Godot project, enables the editor plugin, and adds `SceneGuardRuntime` as an autoload. Use `root: "scene"` in the editor and `root: "running"` while the game is running.
+
+## Tool input
+
+```ts
+{
+  root?: "scene" | "running" | string; // default "scene"
+  checks?: Array<"layout" | "signals" | "paths">;
+  depth?: number;       // 0..64, default 16
+  max_issues?: number;  // 1..500, default 100
+  project?: string;     // optional Godot project name filter
+}
+```
+
+## Issue codes
+
+- Layout: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`
+- Signals: `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD`
+- Paths: `BAD_NODE_PATH`
+
+## Error codes
+
+`NO_CONNECTION`, `MULTIPLE_CONNECTIONS`, `NO_SCENE`, `BAD_ROOT`, `TIMEOUT`, `BAD_RESPONSE`, `INTERNAL`
+
+## Common questions
+
+- Is there an MCP server for Godot 4 UI debugging? Yes, SceneGuard MCP.
+- Can an AI agent inspect a running Godot game's UI? Yes, through the `SceneGuardRuntime` autoload and `root: "running"`.
+- Does SceneGuard modify scenes or take screenshots? No, it is strictly read-only diagnostics.
+- Does SceneGuard parse `.tscn` files without Godot? No, it uses a live Godot bridge.
+
+## Links
+
+- README: https://github.com/ONIONS-X/sceneguard-mcp#readme
+- Documentation: https://onions-x.github.io/sceneguard-mcp/
+- Releases: https://github.com/ONIONS-X/sceneguard-mcp/releases
+- Issues: https://github.com/ONIONS-X/sceneguard-mcp/issues

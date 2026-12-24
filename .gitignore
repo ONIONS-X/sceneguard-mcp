@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+npm-debug.log*
+release/
+
+# Godot editor/cache files
+.godot/
+*.translation
+*.import
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

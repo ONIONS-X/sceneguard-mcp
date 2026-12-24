@@ -1,0 +1,55 @@
+# SceneGuard MCP
+
+> SceneGuard MCP is a read-only Godot 4 MCP server for deterministic UI layout, signal, and NodePath audits in the Godot editor and running games.
+
+Canonical site: https://onions-x.github.io/sceneguard-mcp/
+Repository: https://github.com/ONIONS-X/sceneguard-mcp
+npm package: sceneguard-mcp
+MCP Registry name: io.github.onions-x/sceneguard
+License: MIT
+
+## What it does
+
+SceneGuard MCP exposes one MCP tool, `audit_scene`, that reports:
+
+- Layout issues: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`
+- Signal issues: `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD`
+- NodePath issues: `BAD_NODE_PATH`
+
+It works with any local stdio MCP client, including OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, Cline, Windsurf, and Zed.
+
+## Install
+
+Install the Godot addon into a project:
+
+```sh
+npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"
+```
+
+From GitHub before npm publish:
+
+```sh
+npx -y github:ONIONS-X/sceneguard-mcp install-addon "D:/Path/To/YourGame"
+```
+
+Add to an MCP client:
+
+```json
+{
+  "mcpServers": {
+    "sceneguard": {
+      "command": "npx",
+      "args": ["-y", "sceneguard-mcp"]
+    }
+  }
+}
+```
+
+Use `root: "scene"` for the edited scene in Godot and `root: "running"` for the live running game. The default bridge port is `127.0.0.1:6550`.
+
+## Links
+
+- README: https://github.com/ONIONS-X/sceneguard-mcp#readme
+- Releases: https://github.com/ONIONS-X/sceneguard-mcp/releases
+- Discoverability guide: https://github.com/ONIONS-X/sceneguard-mcp/blob/main/docs/DISCOVERABILITY.md
+- Godot Asset Library submission sheet: https://github.com/ONIONS-X/sceneguard-mcp/blob/main/docs/GODOT_ASSET_LIBRARY.md
