@@ -150,6 +150,7 @@ Use `root: "scene"` to check the editor scene and `root: "running"` to check the
 - **Godot must be connected.** If neither the editor nor the game is connected, SceneGuard returns `NO_CONNECTION`. It does not read `.tscn` files offline.
 - **Runtime UI needs a runtime check.** The editor sees the saved scene. To check UI created by GDScript, run the game and use `root: "running"`.
 - **Overlap checks can report intentional overlaps.** Add a control to the `sceneguard_ignore_overlap` group in Godot's **Node → Groups** panel to skip it in overlap checks. Other layout checks still include it. Containers and controls with visible `Control` children are skipped; overflow checks allow 1px for rounding.
+- **Overlap scans have a safety limit.** SceneGuard checks at most 100,000 sibling pairs per audit. If a scene exceeds that limit, `stats.truncated` is `true` so you know the result may be incomplete.
 - **This is a structural check, not a full QA suite.** It does not judge visual design, test multiple resolutions, or inspect gameplay logic, animations, rendering, or performance. Review reported issues in your project.
 - **Signals:** editor-internal connections (`Class::method`), custom callables, and (in editor audits) targets outside the edited scene are ignored.
 - **Paths:** only script variables are checked, not built-in engine properties.
@@ -214,7 +215,7 @@ npm start
 
 `npm test` builds the TypeScript and runs the test suite: bridge routing, response validation, port conflicts, browser-origin rejection, frame size limits, and the `install-addon` CLI. Tests use ports 17600-17612 so they don't clash with a server running on 6550.
 
-The Godot audit core also has a small integration check. Run it with Godot 4.8 or newer:
+The Godot audit core has an integration check that runs in CI with Godot 4.8. Run it locally with Godot 4.8 or newer:
 
 ```sh
 godot --headless --path . --script tests/godot/sceneguard_core_test.gd

@@ -2,10 +2,15 @@ extends SceneTree
 
 const Core = preload("res://addons/sceneguard/sceneguard_core.gd")
 
+class PathProbe extends Node:
+	var broken_path: NodePath = NodePath("Missing")
+	var valid_path: NodePath = NodePath("Exists")
+
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	root.size = Vector2i(1200, 1200)
 	var scene := Control.new()
 	scene.name = "TestScene"
 	scene.size = Vector2(200, 120)
@@ -35,11 +40,41 @@ func _run() -> void:
 	result = Core.audit(scene, "running", ["layout"], 16, 100)
 	assert(_has_code(result, "OVERFLOW"), "Expected overflow checks to include ignored overlays")
 
+	var probe := PathProbe.new()
+	probe.name = "PathProbe"
+	var exists := Node.new()
+	exists.name = "Exists"
+	probe.add_child(exists)
+	scene.add_child(probe)
+	result = Core.audit(scene, "running", ["paths"], 16, 100)
+	assert(_has_issue(result, "BAD_NODE_PATH", "broken_path"), "Expected missing NodePath to be reported")
+	assert(not _has_issue(result, "BAD_NODE_PATH", "valid_path"), "Expected valid NodePath to pass")
+
+	var many := Control.new()
+	many.name = "ManySiblings"
+	many.size = Vector2(1100, 1000)
+	scene.add_child(many)
+	for i in range(450):
+		var child := Control.new()
+		child.name = "Item%d" % i
+		child.position = Vector2((i % 30) * 20, floori(i / 30.0) * 20)
+		child.size = Vector2(10, 10)
+		many.add_child(child)
+	result = Core.audit(many, "running", ["layout"], 16, 500)
+	assert(result.stats.truncated, "Expected large overlap scans to report truncation")
+	assert(not _has_code(result, "OVERLAP"), "Expected spaced siblings not to overlap")
+
 	print("SceneGuard Godot core checks passed")
 	quit(0)
 
 func _has_code(result: Dictionary, code: String) -> bool:
 	for issue in result.get("issues", []):
 		if issue.get("code") == code:
+			return true
+	return false
+
+func _has_issue(result: Dictionary, code: String, property: String) -> bool:
+	for issue in result.get("issues", []):
+		if issue.get("code") == code and issue.get("prop") == property:
 			return true
 	return false
