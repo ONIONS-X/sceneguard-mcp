@@ -7,6 +7,7 @@
   <meta name="description" content="A read-only MCP server for Godot 4. Reports UI layout problems, broken signal connections, and missing NodePaths in the editor scene and in the running game.">
   <meta name="author" content="ONIONS-X">
   <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#080d18">
   <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="sitemap" type="application/xml" href="sitemap.xml">
@@ -20,72 +21,6 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="SceneGuard MCP - Godot 4 UI checks for AI agents">
   <meta name="twitter:description" content="One read-only MCP tool for Godot 4: layout, signal, and NodePath checks in the editor scene and in the running game.">
-
-  <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #16213a;
-      --border: #27364f;
-      --text: #e7edf7;
-      --muted: #a3b2c9;
-      --accent: #2dd4bf;
-      --link: #7dd3fc;
-      --code: #0a1020;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-    }
-    a { color: var(--link); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .wrap { max-width: 900px; margin: 0 auto; padding: 0 20px; }
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; flex-wrap: wrap; padding: 20px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); }
-    .brand img { width: 32px; height: 32px; border-radius: 8px; }
-    nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.95rem; }
-    main { padding: 20px 0 10px; }
-    h1 { font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.12; margin: 36px 0 14px; letter-spacing: -0.02em; }
-    .lead { font-size: 1.12rem; color: var(--muted); max-width: 680px; margin: 0 0 22px; }
-    .cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 8px; }
-    .btn {
-      display: inline-block; padding: 10px 16px; border-radius: 8px; font-weight: 600;
-      border: 1px solid var(--border); background: var(--panel); color: var(--text);
-    }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #062a26; }
-    .btn:hover { text-decoration: none; }
-    section { padding: 30px 0; border-top: 1px solid var(--border); }
-    h2 { font-size: 1.5rem; margin: 0 0 12px; letter-spacing: -0.01em; }
-    h3 { font-size: 1.05rem; margin: 22px 0 8px; }
-    p, li { color: var(--muted); }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    :not(pre) > code {
-      background: rgba(148,163,184,.13); padding: 1px 5px; border-radius: 5px;
-      font-size: 0.9em; color: #dbe7f7;
-    }
-    pre {
-      background: var(--code); border: 1px solid var(--border); border-radius: 10px;
-      padding: 14px 16px; overflow-x: auto; font-size: 0.86rem; line-height: 1.55;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
-    th, td { text-align: left; padding: 9px 12px; border: 1px solid var(--border); vertical-align: top; }
-    th { background: var(--panel); color: var(--text); }
-    td { color: var(--muted); }
-    .note { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-    .note p { margin: 0; }
-    footer { border-top: 1px solid var(--border); padding: 22px 0 40px; margin-top: 10px; color: var(--muted); font-size: 0.9rem; }
-    @media (max-width: 640px) {
-      th, td { padding: 8px; }
-    }
-  </style>
 
   <script type="application/ld+json">
   {
@@ -132,42 +67,720 @@
     ]
   }
   </script>
+
+  <style>
+    :root {
+      --bg: #080d18;
+      --bg-2: #0d1526;
+      --panel: rgba(17, 27, 46, 0.78);
+      --panel-solid: #111b2e;
+      --border: rgba(125, 160, 210, 0.18);
+      --border-strong: rgba(125, 160, 210, 0.34);
+      --text: #e9eff9;
+      --muted: #98a9c2;
+      --dim: #6f819c;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-2: #7dd3fc;
+      --pink: #f472b6;
+      --amber: #fbbf24;
+      --code: #070c16;
+      --radius: 14px;
+      --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(900px 520px at 12% -8%, rgba(45, 212, 191, 0.16), transparent 62%),
+        radial-gradient(760px 460px at 92% 2%, rgba(56, 130, 246, 0.15), transparent 60%),
+        linear-gradient(180deg, #0a1120 0%, var(--bg) 46%);
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.35;
+      background-image:
+        linear-gradient(rgba(125, 160, 210, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 160, 210, 0.055) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 78%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 78%);
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    code, pre { font-family: var(--mono); }
+    .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+
+    /* Header */
+    header.site {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(8, 13, 24, 0.72);
+      border-bottom: 1px solid rgba(125, 160, 210, 0.12);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-size: 1.02rem;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; display: block; }
+    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 0.92rem; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      color: var(--text) !important;
+      background: rgba(255, 255, 255, 0.03);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .nav-cta:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+    .nav-cta svg { width: 15px; height: 15px; }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+      gap: 44px;
+      align-items: center;
+      padding: 78px 0 64px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.16);
+    }
+    h1 {
+      margin: 0 0 20px;
+      font-size: clamp(2.25rem, 4.7vw, 3.65rem);
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      font-weight: 800;
+    }
+    h1 .grad {
+      background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 85%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      margin: 0 0 26px;
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 56ch;
+    }
+    .install-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--code);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 9px 9px 14px;
+      max-width: 520px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+    }
+    .install-line code {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+      font-size: 0.86rem;
+      color: #cfe7ff;
+      scrollbar-width: none;
+    }
+    .install-line code::-webkit-scrollbar { display: none; }
+    .install-line .dollar { color: var(--dim); margin-right: 6px; user-select: none; }
+    .copy-btn {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      background: rgba(45, 212, 191, 0.1);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .copy-btn:hover { background: rgba(45, 212, 191, 0.18); border-color: var(--accent); }
+    .copy-btn.copied { color: #86efac; border-color: rgba(134, 239, 172, 0.5); background: rgba(134, 239, 172, 0.1); }
+    .copy-btn svg { width: 14px; height: 14px; }
+    .hero-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #032420;
+    }
+    .btn.primary:hover { background: #5eead4; border-color: #5eead4; }
+    .btn svg { width: 16px; height: 16px; }
+    .hero-meta {
+      margin-top: 20px;
+      font-size: 0.85rem;
+      color: var(--dim);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 14px;
+    }
+    .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+    .hero-meta i {
+      width: 5px; height: 5px; border-radius: 50%; background: var(--dim); display: inline-block;
+    }
+
+    /* Terminal card */
+    .term {
+      background: linear-gradient(180deg, rgba(16, 26, 45, 0.96), rgba(8, 13, 24, 0.97));
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 34px 80px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(255, 255, 255, 0.02) inset,
+        0 0 70px rgba(45, 212, 191, 0.08);
+      transform: perspective(1400px) rotateY(-4deg) rotateX(1.5deg);
+      transition: transform 0.3s ease;
+    }
+    .term:hover { transform: perspective(1400px) rotateY(0deg) rotateX(0deg); }
+    .term-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(125, 160, 210, 0.12);
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; background: #33415a; }
+    .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+    .term-title { margin-left: 8px; font-size: 0.8rem; color: var(--dim); font-family: var(--mono); }
+    .term-body { padding: 18px 18px 16px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.7; overflow-x: auto; }
+    .tl { white-space: pre; }
+    .c-muted { color: #5b6e8a; }
+    .c-key { color: #7dd3fc; }
+    .c-str { color: #86efac; }
+    .c-num { color: #fbbf24; }
+    .c-bool { color: #c4b5fd; }
+    .c-bad { color: #fca5a5; }
+    .c-code { color: #f472b6; }
+    .term-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      border-top: 1px solid rgba(125, 160, 210, 0.12);
+      font-size: 0.78rem;
+      color: var(--dim);
+      font-family: var(--mono);
+      flex-wrap: wrap;
+    }
+    .term-foot .ok { color: #86efac; }
+    .issue-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: rgba(244, 114, 182, 0.12);
+      color: #f9a8d4;
+      border: 1px solid rgba(244, 114, 182, 0.28);
+    }
+
+    /* Sections */
+    section { padding: 74px 0; border-top: 1px solid rgba(125, 160, 210, 0.1); }
+    .section-head { max-width: 640px; margin-bottom: 34px; }
+    .kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 10px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(1.6rem, 3vw, 2.15rem);
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .section-head p { margin: 0; color: var(--muted); }
+
+    /* Check cards */
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+      position: relative;
+      padding: 24px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(19, 31, 52, 0.82), rgba(12, 20, 35, 0.82));
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 16px;
+      border: 1px solid rgba(45, 212, 191, 0.22);
+    }
+    .card-icon svg { width: 20px; height: 20px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .card p { margin: 0 0 16px; color: var(--muted); font-size: 0.94rem; }
+    .codes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .code-pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(125, 211, 252, 0.08);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+      color: #a5e0ff;
+      white-space: nowrap;
+    }
+    .code-pill.pink { background: rgba(244, 114, 182, 0.08); border-color: rgba(244, 114, 182, 0.22); color: #f9a8d4; }
+    .code-pill.amber { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.22); color: #fcd34d; }
+
+    /* Install */
+    .install-grid { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 40px; align-items: start; }
+    .steps { counter-reset: step; display: grid; gap: 22px; }
+    .step { display: grid; grid-template-columns: 30px 1fr; gap: 14px; }
+    .step::before {
+      counter-increment: step;
+      content: counter(step);
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      display: grid; place-items: center;
+      background: var(--accent-soft);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .step h3 { margin: 3px 0 7px; font-size: 1rem; }
+    .step p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
+    .step p:last-child { margin-bottom: 0; }
+    .cmd {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 8px 8px 13px;
+    }
+    .cmd code {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+      font-size: 0.82rem;
+      color: #cfe7ff;
+      scrollbar-width: none;
+    }
+    .cmd code::-webkit-scrollbar { display: none; }
+    .tabs {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: rgba(11, 18, 32, 0.7);
+    }
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn[aria-selected="true"] {
+      color: var(--text);
+      background: rgba(45, 212, 191, 0.1);
+      border-color: rgba(45, 212, 191, 0.28);
+    }
+    .tab-panel { position: relative; padding: 16px 18px; display: none; }
+    .tab-panel.active { display: block; }
+    .tab-panel pre {
+      margin: 0;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      color: #cfe0f5;
+    }
+    .tab-panel .copy-btn { position: absolute; top: 12px; right: 12px; }
+    .tab-panel pre { padding-right: 70px; }
+    .tab-note { font-size: 0.8rem; color: var(--dim); margin: 10px 0 0; }
+
+    /* How it works */
+    .flow-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 40px; align-items: center; }
+    .flow-copy p { color: var(--muted); margin: 0 0 14px; }
+    .flow-copy ul { margin: 0; padding-left: 18px; color: var(--muted); }
+    .flow-copy li { margin-bottom: 7px; }
+    .flow-copy li code { color: #bfe3ff; font-size: 0.86em; }
+    .diagram {
+      padding: 22px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(16, 26, 45, 0.7), rgba(8, 13, 24, 0.7));
+    }
+    .d-node {
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: rgba(10, 17, 31, 0.8);
+    }
+    .d-node strong { display: block; font-size: 0.9rem; }
+    .d-node span { display: block; font-size: 0.78rem; color: var(--dim); font-family: var(--mono); margin-top: 2px; }
+    .d-node.accent { border-color: rgba(45, 212, 191, 0.45); box-shadow: 0 0 30px rgba(45, 212, 191, 0.08); }
+    .d-arrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      color: var(--dim);
+      font-size: 0.75rem;
+      font-family: var(--mono);
+    }
+    .d-arrow::before {
+      content: "";
+      width: 1px;
+      height: 22px;
+      margin-left: 22px;
+      background: linear-gradient(180deg, var(--accent), rgba(45, 212, 191, 0.1));
+      order: 0;
+    }
+    .d-arrow span { order: 1; display: inline-flex; align-items: center; gap: 6px; }
+    .d-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Notes & FAQ */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+    .note-list { display: grid; gap: 12px; }
+    .note-item {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(16, 26, 45, 0.45);
+    }
+    .note-item svg { width: 18px; height: 18px; color: var(--accent); margin-top: 3px; }
+    .note-item strong { display: block; font-size: 0.92rem; margin-bottom: 2px; }
+    .note-item p { margin: 0; font-size: 0.87rem; color: var(--muted); }
+    .faq-list { display: grid; gap: 10px; }
+    details {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(16, 26, 45, 0.45);
+      overflow: hidden;
+    }
+    details[open] { border-color: var(--border-strong); }
+    summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 16px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "+";
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+    details[open] summary::after { transform: rotate(45deg); }
+    details p { margin: 0; padding: 0 16px 15px; color: var(--muted); font-size: 0.9rem; }
+
+    footer {
+      border-top: 1px solid rgba(125, 160, 210, 0.12);
+      padding: 28px 0 42px;
+      color: var(--dim);
+      font-size: 0.87rem;
+    }
+    .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
+
+    /* Reveal on scroll */
+    .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.55s ease, transform 0.55s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr; padding-top: 54px; gap: 36px; }
+      .term { transform: none; }
+      .install-grid, .flow-grid, .split { grid-template-columns: 1fr; gap: 28px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .nav-links a:not(.nav-cta) { display: none; }
+      section { padding: 54px 0; }
+      .hero { padding: 42px 0 46px; }
+      .term-body { font-size: 0.72rem; padding: 14px; }
+      .d-split { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="brand" href="./">
+  <header class="site">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="SceneGuard MCP home">
         <img src="icon.png" alt="">
-        <span>SceneGuard MCP</span>
+        <span>SceneGuard</span>
       </a>
-      <nav aria-label="Main">
+      <nav class="nav-links" aria-label="Main">
+        <a href="#checks">Checks</a>
         <a href="#install">Install</a>
-        <a href="#tool">Tool</a>
+        <a href="#how">How it works</a>
         <a href="#notes">Notes</a>
-        <a href="#faq">FAQ</a>
-        <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
+        <a class="nav-cta" href="https://github.com/ONIONS-X/sceneguard-mcp">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <main>
-      <h1>UI checks for Godot 4, from the editor or the running game.</h1>
-      <p class="lead">SceneGuard is a read-only MCP server for Godot 4. It gives AI agents one tool, <code>audit_scene</code>, that reports controls that overflow, overlap or sit offscreen, signals wired to missing methods, and NodePaths that no longer resolve.</p>
-      <div class="cta">
-        <a class="btn primary" href="#install">Install</a>
-        <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">Source on GitHub</a>
+  <main id="top">
+    <div class="wrap">
+      <section class="hero" style="border-top:0; padding-top:78px;">
+        <div class="hero-copy">
+          <div class="eyebrow">Godot 4 · MCP · read-only</div>
+          <h1>Your agent writes the UI.<br><span class="grad">SceneGuard shows it what broke.</span></h1>
+          <p class="lead">A read-only MCP server for Godot 4. One call returns the controls that overflow, overlap or sit offscreen, signal connections pointing at missing methods, and NodePaths that no longer resolve. Works on the scene open in the editor, or on the game while it's running.</p>
+
+          <div class="install-line">
+            <code><span class="dollar">$</span>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code>
+            <button class="copy-btn" type="button" data-copy="npx -y sceneguard-mcp install-addon &quot;D:/Path/To/YourGame&quot;" aria-label="Copy install command">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+
+          <div class="hero-actions">
+            <a class="btn primary" href="#install">Install guide</a>
+            <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">Source &amp; issues</a>
+          </div>
+
+          <div class="hero-meta">
+            <span><i></i>Godot 4.x, tested on 4.8</span>
+            <span><i></i>Node 20+</span>
+            <span><i></i>MIT</span>
+            <span><i></i>OpenCode, Claude, Cursor, VS Code</span>
+          </div>
+        </div>
+
+        <div class="term" role="img" aria-label="Example audit_scene result showing one overflow issue">
+          <div class="term-bar">
+            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+            <span class="term-title">audit_scene({ root: "running" })</span>
+          </div>
+          <div class="term-body">
+<div class="tl"><span class="c-muted">{</span></div>
+<div class="tl"><span class="c-muted">  </span><span class="c-key">"ok"</span><span class="c-muted">: </span><span class="c-bool">true</span><span class="c-muted">,</span></div>
+<div class="tl"><span class="c-muted">  </span><span class="c-key">"root"</span><span class="c-muted">: </span><span class="c-str">"/root/Main"</span><span class="c-muted">,</span></div>
+<div class="tl"><span class="c-muted">  </span><span class="c-key">"source"</span><span class="c-muted">: </span><span class="c-str">"running"</span><span class="c-muted">,</span></div>
+<div class="tl"><span class="c-muted">  </span><span class="c-key">"issues"</span><span class="c-muted">: [</span></div>
+<div class="tl"><span class="c-muted">    {</span></div>
+<div class="tl"><span class="c-muted">      </span><span class="c-key">"code"</span><span class="c-muted">: </span><span class="c-code">"OVERFLOW"</span><span class="c-muted">,</span></div>
+<div class="tl"><span class="c-muted">      </span><span class="c-key">"path"</span><span class="c-muted">: </span><span class="c-str">"UI/HUD/HealthBar/Fill"</span><span class="c-muted">,</span></div>
+<div class="tl"><span class="c-muted">      </span><span class="c-key">"parent"</span><span class="c-muted">: </span><span class="c-str">"UI/HUD/HealthBar"</span><span class="c-muted">,</span></div>
+<div class="tl"><span class="c-muted">      </span><span class="c-key">"overflow"</span><span class="c-muted">: [</span><span class="c-num">0</span><span class="c-muted">, </span><span class="c-num">0</span><span class="c-muted">, </span><span class="c-num">12</span><span class="c-muted">, </span><span class="c-num">0</span><span class="c-muted">],</span></div>
+<div class="tl"><span class="c-muted">      </span><span class="c-key">"clipped"</span><span class="c-muted">: </span><span class="c-bool">true</span></div>
+<div class="tl"><span class="c-muted">    }</span></div>
+<div class="tl"><span class="c-muted">  ],</span></div>
+<div class="tl"><span class="c-muted">  </span><span class="c-key">"stats"</span><span class="c-muted">: { </span><span class="c-key">"scanned"</span><span class="c-muted">: </span><span class="c-num">241</span><span class="c-muted">, </span><span class="c-key">"issues"</span><span class="c-muted">: </span><span class="c-num">1</span><span class="c-muted">, </span><span class="c-key">"truncated"</span><span class="c-muted">: </span><span class="c-bool">false</span><span class="c-muted"> }</span></div>
+<div class="tl"><span class="c-muted">}</span></div>
+          </div>
+          <div class="term-foot">
+            <span class="ok">ok: true</span>
+            <span><span class="issue-chip">OVERFLOW</span> UI/HUD/HealthBar/Fill</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="checks">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">What it finds</p>
+          <h2>Three checks. Seven issue codes. Exact node paths.</h2>
+          <p>Every issue tells your agent which node is wrong and by how much, so it can edit the scene or script instead of guessing.</p>
+        </div>
+        <div class="cards">
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+            </div>
+            <h3>Layout</h3>
+            <p>Visible Controls that stick out of their parent, sit entirely offscreen, have no size, or overlap a leaf sibling. Containers and parents with visible Control children are skipped to cut down noise.</p>
+            <div class="codes">
+              <span class="code-pill">OVERFLOW</span>
+              <span class="code-pill pink">OVERLAP</span>
+              <span class="code-pill">OFFSCREEN</span>
+              <span class="code-pill amber">NEG_SIZE</span>
+            </div>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 15l6-6"/><path d="M10.5 6.5l1.6-1.6a4.2 4.2 0 0 1 6 6l-1.6 1.6"/><path d="M13.5 17.5l-1.6 1.6a4.2 4.2 0 0 1-6-6l1.6-1.6"/></svg>
+            </div>
+            <h3>Signals</h3>
+            <p>Connections whose target was freed, or whose method was renamed or removed. The Godot editor's own internal wiring is filtered out so scene audits stay quiet.</p>
+            <div class="codes">
+              <span class="code-pill amber">SIG_MISSING_TARGET</span>
+              <span class="code-pill amber">SIG_MISSING_METHOD</span>
+            </div>
+          </article>
+
+          <article class="card reveal">
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><path d="M6.7 7.3l3.6 3.4M13.8 13.2l3.5 3.3"/></svg>
+            </div>
+            <h3>NodePaths</h3>
+            <p>Exported and script-level NodePath variables that point at a node that isn't under the current node anymore. Built-in engine properties are ignored.</p>
+            <div class="codes">
+              <span class="code-pill">BAD_NODE_PATH</span>
+            </div>
+          </article>
+        </div>
       </div>
+    </section>
 
-      <section id="install">
-        <h2>Install</h2>
-        <p>You need Godot 4.x, Node.js 20+, and an MCP client.</p>
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Install</p>
+          <h2>Two commands and you're done.</h2>
+          <p>You need Godot 4.x, Node.js 20 or newer, and an MCP client that can launch a local stdio server.</p>
+        </div>
 
-        <h3>1. Add the addon to your Godot project</h3>
-        <pre><code>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code></pre>
-        <p>This copies <code>addons/sceneguard/</code>, enables the editor plugin, and adds the <code>SceneGuardRuntime</code> autoload. Your other project settings are left alone. If npm isn't available, use <code>npx -y github:ONIONS-X/sceneguard-mcp install-addon ...</code> instead, or unpack the addon ZIP from the latest GitHub release yourself.</p>
+        <div class="install-grid">
+          <div class="steps reveal">
+            <div class="step">
+              <div>
+                <h3>Add the addon to your project</h3>
+                <p>Copies <code>addons/sceneguard/</code>, enables the editor plugin, and adds the <code>SceneGuardRuntime</code> autoload. The rest of <code>project.godot</code> is left alone, and running it twice is safe.</p>
+                <div class="cmd">
+                  <code>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code>
+                  <button class="copy-btn" type="button" data-copy='npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"' aria-label="Copy addon install command">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <p class="tab-note">If npm isn't reachable, swap <code>sceneguard-mcp</code> for <code>github:ONIONS-X/sceneguard-mcp</code>, or unpack the addon ZIP from the latest GitHub release by hand.</p>
+              </div>
+            </div>
 
-        <h3>2. Add the MCP server to your client</h3>
-        <p>OpenCode (<code>opencode.jsonc</code>):</p>
-        <pre><code>{
+            <div class="step">
+              <div>
+                <h3>Add the MCP server to your client</h3>
+                <p>Pick your client, paste the snippet into its config, restart it if needed.</p>
+                <div class="tabs">
+                  <div class="tab-bar" role="tablist" aria-label="MCP client config">
+                    <button class="tab-btn" role="tab" id="tab-opencode" aria-controls="panel-opencode" aria-selected="true" type="button">OpenCode</button>
+                    <button class="tab-btn" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="false" type="button">Claude / Cursor</button>
+                    <button class="tab-btn" role="tab" id="tab-vscode" aria-controls="panel-vscode" aria-selected="false" type="button">VS Code</button>
+                  </div>
+                  <div class="tab-panel active" role="tabpanel" id="panel-opencode" aria-labelledby="tab-opencode">
+                    <button class="copy-btn" type="button" data-copy-target="code-opencode"><span>Copy</span></button>
+                    <pre><code id="code-opencode">{
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
@@ -178,8 +791,10 @@
     }
   }
 }</code></pre>
-        <p>Claude Desktop or Cursor (<code>claude_desktop_config.json</code>, <code>.cursor/mcp.json</code>):</p>
-        <pre><code>{
+                  </div>
+                  <div class="tab-panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+                    <button class="copy-btn" type="button" data-copy-target="code-claude"><span>Copy</span></button>
+                    <pre><code id="code-claude">{
   "mcpServers": {
     "sceneguard": {
       "command": "npx",
@@ -187,85 +802,299 @@
     }
   }
 }</code></pre>
-
-        <h3>3. Ask for an audit</h3>
-        <p>Open the scene in Godot, or launch the game for runtime UI, then ask your agent:</p>
-        <pre><code>Audit the running game with audit_scene. Group the issues by code and suggest a fix for each.</code></pre>
-      </section>
-
-      <section id="tool">
-        <h2>The tool</h2>
-        <p><code>audit_scene</code> accepts:</p>
-        <table>
-          <thead>
-            <tr><th>Field</th><th>Default</th><th>Notes</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>root</code></td><td><code>"scene"</code></td><td><code>"scene"</code> is the scene open in the editor. <code>"running"</code> is the live game scene. Anything else is a node path, absolute or relative.</td></tr>
-            <tr><td><code>checks</code></td><td>all three</td><td>Any subset of <code>layout</code>, <code>signals</code>, <code>paths</code>.</td></tr>
-            <tr><td><code>depth</code></td><td><code>16</code></td><td>0 to 64.</td></tr>
-            <tr><td><code>max_issues</code></td><td><code>100</code></td><td>1 to 500.</td></tr>
-            <tr><td><code>project</code></td><td>none</td><td>Project name filter when several editors or games are connected.</td></tr>
-          </tbody>
-        </table>
-
-        <h3>Issue codes</h3>
-        <table>
-          <thead>
-            <tr><th>Group</th><th>Codes</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>layout</td><td><code>OVERFLOW</code>, <code>OVERLAP</code>, <code>OFFSCREEN</code>, <code>NEG_SIZE</code></td></tr>
-            <tr><td>signals</td><td><code>SIG_MISSING_TARGET</code>, <code>SIG_MISSING_METHOD</code></td></tr>
-            <tr><td>paths</td><td><code>BAD_NODE_PATH</code></td></tr>
-          </tbody>
-        </table>
-
-        <h3>Error codes</h3>
-        <p><code>NO_CONNECTION</code>, <code>MULTIPLE_CONNECTIONS</code>, <code>NO_SCENE</code>, <code>BAD_ROOT</code>, <code>TIMEOUT</code>, <code>BAD_RESPONSE</code>, <code>INTERNAL</code></p>
-
-        <h3>Example result</h3>
-        <pre><code>{
-  "ok": true,
-  "root": "res://src/ui/main.tscn",
-  "source": "scene",
-  "issues": [],
-  "stats": {
-    "scanned": 11,
-    "issues": 0,
-    "truncated": false,
-    "checks": ["layout", "signals", "paths"]
+                  </div>
+                  <div class="tab-panel" role="tabpanel" id="panel-vscode" aria-labelledby="tab-vscode">
+                    <button class="copy-btn" type="button" data-copy-target="code-vscode"><span>Copy</span></button>
+                    <pre><code id="code-vscode">{
+  "servers": {
+    "sceneguard": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "sceneguard-mcp"]
+    }
   }
 }</code></pre>
-      </section>
+                  </div>
+                </div>
+                <p class="tab-note">OpenCode uses <code>opencode.jsonc</code>. Claude Desktop uses <code>claude_desktop_config.json</code>. Cursor uses <code>.cursor/mcp.json</code>. VS Code uses <code>.vscode/mcp.json</code>.</p>
+              </div>
+            </div>
 
-      <section id="notes">
-        <h2>Good to know</h2>
-        <ul>
-          <li>SceneGuard is a live bridge. Godot must be running with the addon loaded; it does not parse <code>.tscn</code> files offline.</li>
-          <li>UI built in GDScript only shows up in runtime audits with <code>root: "running"</code>. Editor audits see the saved scene.</li>
-          <li><code>OVERLAP</code> compares leaf-like sibling controls under the same parent. Deliberate overlays, such as a button placed on top of a decorative image, will be reported.</li>
-          <li>There is one read-only tool. No scene editing, no screenshots, no file or shell access.</li>
-          <li>The bridge listens on <code>127.0.0.1:6550</code> only. Browser-origin WebSocket connections are rejected, and the runtime autoload stays off in exported release builds unless <code>SCENEGUARD_ENABLE_RUNTIME=1</code> is set.</li>
-        </ul>
-      </section>
+            <div class="step">
+              <div>
+                <h3>Ask for an audit</h3>
+                <p>Open the scene in Godot, or run the game for runtime UI, then ask your agent something like:</p>
+                <div class="cmd">
+                  <code>Audit the running game with audit_scene, group issues by code, and suggest a fix for each.</code>
+                  <button class="copy-btn" type="button" data-copy="Audit the running game with audit_scene, group issues by code, and suggest a fix for each." aria-label="Copy example prompt">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                    <span>Copy</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
 
-      <section id="faq">
-        <h2>FAQ</h2>
-        <h3>Does SceneGuard work without Godot running?</h3>
-        <p>No. Without the editor plugin or runtime autoload connected, <code>audit_scene</code> returns <code>NO_CONNECTION</code>.</p>
-        <h3>Does it change my scenes or files?</h3>
-        <p>No. The MCP server only exposes <code>audit_scene</code>. The installer is the only command that writes anything, and it only copies the addon and edits the plugin/autoload entries in <code>project.godot</code>.</p>
-        <h3>Can it see UI created in GDScript at runtime?</h3>
-        <p>Yes. Enable the <code>SceneGuardRuntime</code> autoload, run the game, and audit with <code>root: "running"</code>. It also answers while the game is paused.</p>
-        <h3>Which Godot versions and MCP clients are supported?</h3>
-        <p>Godot 4.x (tested on 4.8) and Node.js 20+. Any client that can launch a local stdio MCP server should work: OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, and others.</p>
-      </section>
-    </main>
+          <div class="reveal">
+            <div class="tabs">
+              <div class="tab-bar" style="cursor: default;">
+                <span style="font-size:0.83rem; color: var(--muted); padding: 6px 4px;">Reference: <code style="color:#bfe3ff;">audit_scene</code></span>
+              </div>
+              <div style="padding: 16px 18px;">
+                <table style="width:100%; border-collapse: collapse; font-size: 0.85rem;">
+                  <thead>
+                    <tr>
+                      <th style="text-align:left; padding: 6px 8px 10px 0; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border);">Field</th>
+                      <th style="text-align:left; padding: 6px 8px 10px; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border);">Default</th>
+                      <th style="text-align:left; padding: 6px 0 10px 8px; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border);">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody style="color: var(--muted);">
+                    <tr>
+                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">root</code></td>
+                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">"scene"</code></td>
+                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">"scene"</code> = editor scene, <code style="color:#bfe3ff;">"running"</code> = live game, anything else = node path</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">checks</code></td>
+                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">all three</td>
+                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">layout</code>, <code style="color:#bfe3ff;">signals</code>, <code style="color:#bfe3ff;">paths</code></td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">depth</code></td>
+                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">16</td>
+                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">0 to 64, 0 scans only the root</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">max_issues</code></td>
+                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">100</td>
+                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">1 to 500, hard cap on returned issues</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 8px 10px 0;"><code style="color:#bfe3ff;">project</code></td>
+                      <td style="padding: 10px 8px 10px 0;">none</td>
+                      <td style="padding: 10px 0 10px 8px;">filter by project name when several editors or games are connected</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p style="margin: 14px 0 0; font-size: 0.82rem; color: var(--dim);">Errors use fixed codes: <code style="color:#bfe3ff;">NO_CONNECTION</code>, <code style="color:#bfe3ff;">MULTIPLE_CONNECTIONS</code>, <code style="color:#bfe3ff;">NO_SCENE</code>, <code style="color:#bfe3ff;">BAD_ROOT</code>, <code style="color:#bfe3ff;">TIMEOUT</code>, <code style="color:#bfe3ff;">BAD_RESPONSE</code>, <code style="color:#bfe3ff;">INTERNAL</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <footer>
-      MIT licensed. <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a> · <a href="https://www.npmjs.com/package/sceneguard-mcp">npm</a> · <a href="llms.txt">llms.txt</a>
-    </footer>
-  </div>
+    <section id="how">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">How it works</p>
+          <h2>A localhost bridge between your agent and Godot.</h2>
+          <p>No cloud service, no editor mutation, no screenshots. Node hosts a WebSocket server on 127.0.0.1 and the Godot addon connects to it.</p>
+        </div>
+
+        <div class="flow-grid">
+          <div class="flow-copy reveal">
+            <p>The MCP server exposes one tool, <code>audit_scene</code>, over stdio. When your agent calls it, the server picks the right Godot connection and sends a small JSON request. The addon walks the scene tree and sends the result back.</p>
+            <ul>
+              <li><strong>Editor plugin:</strong> audits the scene currently open in Godot. Great for saved scenes and scene structure.</li>
+              <li><strong>Runtime autoload:</strong> audits the live game tree, including UI built in GDScript. Keeps answering while the game is paused.</li>
+              <li><strong>Read-only by design:</strong> no scene edits, no file or shell tools, no screenshots, no offline <code>.tscn</code> parser.</li>
+              <li><strong>Local only:</strong> the bridge binds to <code>127.0.0.1:6550</code>, rejects browser-origin WebSocket connections, and stays off in exported release builds unless <code>SCENEGUARD_ENABLE_RUNTIME=1</code> is set.</li>
+            </ul>
+          </div>
+
+          <div class="diagram reveal" aria-label="Architecture diagram">
+            <div class="d-node">
+              <strong>MCP client</strong>
+              <span>OpenCode · Claude · Cursor · VS Code</span>
+            </div>
+            <div class="d-arrow"><span>stdio JSON-RPC · audit_scene</span></div>
+            <div class="d-node accent">
+              <strong>sceneguard-mcp (Node.js)</strong>
+              <span>tool handler + WebSocket server on 127.0.0.1:6550</span>
+            </div>
+            <div class="d-arrow"><span>hello · audit request · audit result</span></div>
+            <div class="d-split">
+              <div class="d-node">
+                <strong>Editor plugin</strong>
+                <span>sceneguard.gd</span>
+              </div>
+              <div class="d-node">
+                <strong>Runtime autoload</strong>
+                <span>runtime_bridge.gd</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Before you install</p>
+          <h2>Honest notes.</h2>
+        </div>
+        <div class="split">
+          <div class="note-list reveal">
+            <div class="note-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+              <div>
+                <strong>It needs Godot running</strong>
+                <p>If neither the editor plugin nor the game is connected, <code>audit_scene</code> returns <code>NO_CONNECTION</code>. There is no offline parser.</p>
+              </div>
+            </div>
+            <div class="note-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+              <div>
+                <strong>Runtime UI shows up in runtime audits</strong>
+                <p>Controls built in GDScript only exist while the game is running. Audit those with <code>root: "running"</code>.</p>
+              </div>
+            </div>
+            <div class="note-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              <div>
+                <strong>Overlap is a heuristic</strong>
+                <p>Sibling leaf controls that deliberately sit on top of each other (a button over a decorative image, for example) will be reported. There is no ignore list yet.</p>
+              </div>
+            </div>
+            <div class="note-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg>
+              <div>
+                <strong>No account, no telemetry</strong>
+                <p>Everything runs on your machine. The only network traffic is the local WebSocket between the bridge and Godot.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-list reveal" id="faq">
+            <details open>
+              <summary>Does SceneGuard work without Godot running?</summary>
+              <p>No. SceneGuard talks to a live Godot editor plugin or runtime autoload. Without one connected, <code>audit_scene</code> returns <code>NO_CONNECTION</code>.</p>
+            </details>
+            <details>
+              <summary>Does it change my scenes or files?</summary>
+              <p>No. The MCP server exposes only <code>audit_scene</code> and has no editing, file, shell, or screenshot tools. The installer is the only command that writes anything, and it only copies the addon and updates the plugin and autoload entries in <code>project.godot</code>.</p>
+            </details>
+            <details>
+              <summary>Can it see UI created in GDScript at runtime?</summary>
+              <p>Yes, when the <code>SceneGuardRuntime</code> autoload is enabled and the game is running. Audit with <code>root: "running"</code>. It still answers while the game is paused.</p>
+            </details>
+            <details>
+              <summary>Which Godot versions and MCP clients are supported?</summary>
+              <p>Godot 4.x (tested on 4.8) with Node.js 20 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <span>MIT licensed. Built by ONIONS-X.</span>
+      <div class="foot-links">
+        <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
+        <a href="https://github.com/ONIONS-X/sceneguard-mcp/issues">Issues</a>
+        <a href="https://www.npmjs.com/package/sceneguard-mcp">npm</a>
+        <a href="llms.txt">llms.txt</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Copy buttons
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+          document.body.removeChild(ta);
+        });
+      }
+
+      function flash(btn, ok) {
+        var label = btn.querySelector("span");
+        if (!label) return;
+        var original = btn.getAttribute("data-label") || label.textContent;
+        btn.setAttribute("data-label", original);
+        label.textContent = ok ? "Copied" : "Press Ctrl+C";
+        btn.classList.toggle("copied", ok);
+        clearTimeout(btn._timer);
+        btn._timer = setTimeout(function () {
+          label.textContent = original;
+          btn.classList.remove("copied");
+        }, 1600);
+      }
+
+      document.querySelectorAll(".copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-copy");
+          if (!text && btn.getAttribute("data-copy-target")) {
+            var el = document.getElementById(btn.getAttribute("data-copy-target"));
+            text = el ? el.textContent : "";
+          }
+          if (!text) return;
+          copyText(text).then(
+            function () { flash(btn, true); },
+            function () { flash(btn, false); }
+          );
+        });
+      });
+
+      // Client tabs
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      function selectTab(tab) {
+        tabs.forEach(function (t) {
+          var selected = t === tab;
+          t.setAttribute("aria-selected", selected ? "true" : "false");
+          var panel = document.getElementById(t.getAttribute("aria-controls"));
+          if (panel) panel.classList.toggle("active", selected);
+        });
+      }
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () { selectTab(tab); });
+        tab.addEventListener("keydown", function (event) {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+          event.preventDefault();
+          var index = tabs.indexOf(tab);
+          var next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+          next.focus();
+          selectTab(next);
+        });
+      });
+
+      // Reveal on scroll
+      var revealEls = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+        revealEls.forEach(function (el) { observer.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add("visible"); });
+      }
+    })();
+  </script>
 </body>
 </html>
