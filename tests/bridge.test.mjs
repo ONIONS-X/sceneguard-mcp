@@ -34,7 +34,7 @@ async function openGodot(port, hello = {}) {
     JSON.stringify({
       type: "hello",
       plugin: "sceneguard",
-      version: "0.2.0",
+      version: "0.3.0",
       godot: "4.8-test",
       project: "TestGame",
       role: "editor",
