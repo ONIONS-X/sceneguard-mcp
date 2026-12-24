@@ -4,11 +4,12 @@ A read-only MCP server for Godot 4 that lets an AI agent inspect the UI inside t
 
 AI coding agents are good at writing scenes and UI code, but they can't see whether the result actually fits on screen, whether a signal still points at a method that exists, or whether a `NodePath` resolves. SceneGuard exposes one tool, `audit_scene`, that reports those things with exact node paths and rectangles.
 
+[![npm](https://img.shields.io/npm/v/sceneguard-mcp.svg)](https://www.npmjs.com/package/sceneguard-mcp)
 [![CI](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Godot 4](https://img.shields.io/badge/Godot-4.x-478cbf.svg)](https://godotengine.org/)
 
-Docs and FAQ: https://onions-x.github.io/sceneguard-mcp/
+Docs and FAQ: https://onions-x.github.io/sceneguard-mcp/ · npm: https://www.npmjs.com/package/sceneguard-mcp
 
 ## What it checks
 
@@ -38,7 +39,7 @@ npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"
 
 The installer copies `addons/sceneguard/`, turns on the editor plugin, and registers the `SceneGuardRuntime` autoload. It leaves the rest of `project.godot` alone and is safe to run again.
 
-If the npm package isn't reachable yet, the GitHub copy works the same way:
+You can also install straight from GitHub if you prefer:
 
 ```sh
 npx -y github:ONIONS-X/sceneguard-mcp install-addon "D:/Path/To/YourGame"

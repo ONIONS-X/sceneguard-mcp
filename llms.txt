@@ -33,7 +33,7 @@ MCP client entry:
 }
 ```
 
-If npm is unavailable, `npx -y github:ONIONS-X/sceneguard-mcp` works too.
+You can also install from GitHub with `npx -y github:ONIONS-X/sceneguard-mcp`.
 
 ## Usage
 
