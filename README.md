@@ -9,6 +9,8 @@ SceneGuard MCP checks Godot 4 scenes for common UI and connection problems. Its 
 
 Site: https://onions-x.github.io/sceneguard-mcp/ · npm: https://www.npmjs.com/package/sceneguard-mcp
 
+Guides: [install](https://onions-x.github.io/sceneguard-mcp/guides/install.html) · [layout audits](https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html) · [AI workflow](https://onions-x.github.io/sceneguard-mcp/guides/agent-workflow.html)
+
 ## What it checks
 
 | Group | Codes | What it looks at |

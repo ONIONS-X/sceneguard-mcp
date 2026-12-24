@@ -1,12 +1,19 @@
 # SceneGuard MCP
 
-> SceneGuard MCP checks Godot 4 scenes for UI layout problems, broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It only reports issues; it does not edit your project.
+> SceneGuard checks Godot 4 scenes for UI layout problems, broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It reports issues; it does not edit your project.
 
 Canonical site: https://onions-x.github.io/sceneguard-mcp/
+Guides: https://onions-x.github.io/sceneguard-mcp/guides/
 Repository: https://github.com/ONIONS-X/sceneguard-mcp
 npm package: sceneguard-mcp
 MCP Registry name: io.github.onions-x/sceneguard
 License: MIT
+
+## Guides
+
+- [Install SceneGuard](https://onions-x.github.io/sceneguard-mcp/guides/install.html): add the Godot addon and configure an MCP client.
+- [Read layout findings](https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html): understand overflow, overlap, offscreen, and size checks.
+- [Use an AI agent workflow](https://onions-x.github.io/sceneguard-mcp/guides/agent-workflow.html): audit, review, fix, and recheck.
 
 ## What it checks
 
