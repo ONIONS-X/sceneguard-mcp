@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SceneGuard MCP - UI checks for Godot 4</title>
-  <meta name="description" content="A read-only MCP server for Godot 4. Finds UI layout problems, broken signal connections, and missing NodePaths in the editor or the running game.">
+  <meta name="description" content="Checks Godot 4 scenes for UI layout problems, broken signals, and NodePaths that point to missing nodes. Works in the editor or in the running game.">
   <meta name="author" content="ONIONS-X">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#080d18">
@@ -15,12 +15,12 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SceneGuard MCP">
   <meta property="og:title" content="SceneGuard MCP - UI checks for Godot 4">
-  <meta property="og:description" content="A read-only MCP server for Godot 4. Finds UI layout problems, broken signal connections, and missing NodePaths in the editor or the running game.">
+  <meta property="og:description" content="Checks Godot 4 scenes for UI layout problems, broken signals, and NodePaths that point to missing nodes. Works in the editor or in the running game.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/icon.png">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="SceneGuard MCP - UI checks for Godot 4">
-  <meta name="twitter:description" content="A read-only MCP server for Godot 4. Finds UI layout problems, broken signal connections, and missing NodePaths in the editor or the running game.">
+  <meta name="twitter:description" content="Checks Godot 4 scenes for UI layout problems, broken signals, and NodePaths that point to missing nodes. Works in the editor or in the running game.">
 
   <script type="application/ld+json">
   {
@@ -32,7 +32,7 @@
         "alternateName": "sceneguard-mcp",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "description": "A read-only MCP server for Godot 4. Finds UI layout problems, broken signal connections, and missing NodePaths in the editor or the running game.",
+        "description": "Checks Godot 4 scenes for UI layout problems, broken signals, and NodePaths that point to missing nodes. Works in the editor or in the running game.",
         "url": "https://onions-x.github.io/sceneguard-mcp/",
         "codeRepository": "https://github.com/ONIONS-X/sceneguard-mcp",
         "programmingLanguage": ["TypeScript", "GDScript"],
@@ -646,8 +646,8 @@
       <section class="hero" style="border-top:0; padding-top:78px;">
         <div class="hero-copy">
           <div class="eyebrow">Read-only MCP server for Godot 4</div>
-          <h1>Check your <span class="grad">Godot 4 UI</span><br>in the editor or while the game runs.</h1>
-          <p class="lead">SceneGuard gives AI agents one tool, <code>audit_scene</code>. It reports controls that overflow, overlap or sit offscreen, signals connected to missing methods, and NodePaths that don't resolve.</p>
+          <h1>Check your <span class="grad">Godot 4 scenes</span><br>in the editor or while the game runs.</h1>
+          <p class="lead">SceneGuard adds one tool, <code>audit_scene</code>, to your MCP client. It finds layout problems, broken signal connections, and NodePaths that point to missing nodes.</p>
 
           <div class="install-line">
             <code><span class="dollar">$</span>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code>
@@ -659,7 +659,7 @@
 
           <div class="hero-actions">
             <a class="btn primary" href="#install">Install guide</a>
-            <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">Source &amp; issues</a>
+            <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub repo</a>
           </div>
 
           <div class="hero-meta">
@@ -705,7 +705,7 @@
         <div class="section-head reveal">
           <p class="kicker">What it finds</p>
           <h2>Layout, signals, and node paths.</h2>
-          <p>Each issue includes the node path and the values behind it, so the agent has something concrete to fix.</p>
+          <p>Each issue includes the node path and details to help you track it down.</p>
         </div>
         <div class="cards">
           <article class="card reveal">
@@ -713,7 +713,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
             </div>
             <h3>Layout</h3>
-            <p>Checks visible Control nodes for children poking out of their parent, leaf siblings overlapping, controls fully offscreen, and zero or negative sizes. Containers and controls with visible Control children are skipped so they don't add noise.</p>
+            <p>Checks visible Control nodes for children outside their parent, overlapping siblings, controls fully offscreen, and zero or negative sizes. Containers and controls with visible Control children are skipped for overlap checks.</p>
             <div class="codes">
               <span class="code-pill">OVERFLOW</span>
               <span class="code-pill pink">OVERLAP</span>
@@ -727,7 +727,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 15l6-6"/><path d="M10.5 6.5l1.6-1.6a4.2 4.2 0 0 1 6 6l-1.6 1.6"/><path d="M13.5 17.5l-1.6 1.6a4.2 4.2 0 0 1-6-6l1.6-1.6"/></svg>
             </div>
             <h3>Signals</h3>
-            <p>Finds connections whose target was freed, or whose method was renamed or removed. The editor's internal wiring is filtered out.</p>
+            <p>Finds signal connections with a freed target or a method that no longer exists. Editor-internal connections are ignored.</p>
             <div class="codes">
               <span class="code-pill amber">SIG_MISSING_TARGET</span>
               <span class="code-pill amber">SIG_MISSING_METHOD</span>
@@ -739,7 +739,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><path d="M6.7 7.3l3.6 3.4M13.8 13.2l3.5 3.3"/></svg>
             </div>
             <h3>NodePaths</h3>
-            <p>Checks exported and script-level NodePath variables that point at a node that isn't there anymore. Built-in engine properties are ignored.</p>
+            <p>Checks exported and script NodePath variables for missing nodes. Built-in engine properties are not checked.</p>
             <div class="codes">
               <span class="code-pill">BAD_NODE_PATH</span>
             </div>
@@ -753,7 +753,7 @@
         <div class="section-head reveal">
           <p class="kicker">Install</p>
           <h2>How to set it up</h2>
-          <p>You need Godot 4.x, Node.js 20 or newer, and an MCP client that can launch a local stdio server.</p>
+          <p>You need Godot 4.x, Node.js 20 or newer, and an MCP client that supports a local stdio server.</p>
         </div>
 
         <div class="install-grid">
@@ -761,7 +761,7 @@
             <div class="step">
               <div>
                 <h3>Add the addon to your project</h3>
-                <p>Copies <code>addons/sceneguard/</code>, enables the editor plugin, and adds the <code>SceneGuardRuntime</code> autoload. Existing settings in <code>project.godot</code> are left alone, and running it again is safe.</p>
+                <p>The installer copies <code>addons/sceneguard/</code>, enables the editor plugin, and adds the <code>SceneGuardRuntime</code> autoload. It leaves other <code>project.godot</code> settings alone. You can run it again safely.</p>
                 <div class="cmd">
                   <code>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code>
                   <button class="copy-btn" type="button" data-copy='npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"' aria-label="Copy addon install command">
@@ -769,14 +769,14 @@
                     <span>Copy</span>
                   </button>
                 </div>
-                <p class="tab-note">Prefer GitHub? Swap <code>sceneguard-mcp</code> for <code>github:ONIONS-X/sceneguard-mcp</code>, or unpack the addon ZIP from the latest release by hand.</p>
+                <p class="tab-note">To install from GitHub, use <code>github:ONIONS-X/sceneguard-mcp</code> instead. You can also unpack the addon ZIP from the latest release.</p>
               </div>
             </div>
 
             <div class="step">
               <div>
                 <h3>Add the MCP server to your client</h3>
-                <p>Pick your client, paste the config into its file, and restart the client if it was already open.</p>
+                <p>Choose your client, add the config to its settings file, then restart it.</p>
                 <div class="tabs">
                   <div class="tab-bar" role="tablist" aria-label="MCP client config">
                     <button class="tab-btn" role="tab" id="tab-opencode" aria-controls="panel-opencode" aria-selected="true" type="button">OpenCode</button>
@@ -828,7 +828,7 @@
             <div class="step">
               <div>
                 <h3>Ask for an audit</h3>
-                <p>Open a scene in Godot, or run the game, then ask your agent something like:</p>
+                <p>Open a scene in Godot or run the game, then ask your MCP client:</p>
                 <div class="cmd">
                   <code>Audit the running game with audit_scene, group issues by code, and suggest a fix for each.</code>
                   <button class="copy-btn" type="button" data-copy="Audit the running game with audit_scene, group issues by code, and suggest a fix for each." aria-label="Copy example prompt">
@@ -894,18 +894,18 @@
       <div class="wrap">
         <div class="section-head reveal">
           <p class="kicker">How it works</p>
-          <h2>A local WebSocket bridge.</h2>
-          <p>The Node process runs a WebSocket server on 127.0.0.1:6550, and the Godot addon connects to it. Nothing leaves your machine.</p>
+          <h2>A local connection to Godot.</h2>
+          <p>The MCP server and Godot addon connect over WebSocket at <code>127.0.0.1:6550</code>. This connection stays on your machine.</p>
         </div>
 
         <div class="flow-grid">
           <div class="flow-copy reveal">
-            <p>The MCP server exposes one tool, <code>audit_scene</code>, over stdio. When your agent calls it, the server picks the right Godot connection, sends a small JSON request, and waits while the addon walks the scene tree and sends back the result.</p>
+            <p>Your MCP client calls <code>audit_scene</code> over stdio. The server sends a request to the connected Godot addon, which checks the scene tree and returns the results.</p>
             <ul>
               <li><strong>Editor plugin:</strong> checks the scene currently open in Godot.</li>
               <li><strong>Runtime autoload:</strong> checks the live scene tree, including UI built in GDScript, and keeps answering while the game is paused.</li>
-              <li><strong>Read-only:</strong> the server can look at your scene but not change it. There are no file, shell, or screenshot tools, and no offline parser.</li>
-              <li><strong>Local only:</strong> it listens on <code>127.0.0.1:6550</code>, rejects connections from browser origins, and stays off in exported release builds unless <code>SCENEGUARD_ENABLE_RUNTIME=1</code> is set.</li>
+              <li><strong>Read-only:</strong> SceneGuard reports what it finds. It has no tools to edit scenes, read files, run shell commands, or take screenshots. It cannot check scenes offline.</li>
+              <li><strong>Local connection:</strong> the server listens on <code>127.0.0.1:6550</code> and rejects browser-origin connections. In exported release builds, the runtime addon is off unless <code>SCENEGUARD_ENABLE_RUNTIME=1</code> is set.</li>
             </ul>
           </div>
 
@@ -939,7 +939,7 @@
       <div class="wrap">
         <div class="section-head reveal">
           <p class="kicker">Limitations</p>
-          <h2>Good to know</h2>
+          <h2>Limits and notes</h2>
         </div>
         <div class="split">
           <div class="note-list reveal">
@@ -954,21 +954,28 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
               <div>
                 <strong>Runtime UI only shows up at runtime</strong>
-                <p>Controls built in GDScript only exist while the game is running. Use <code>root: "running"</code> for those.</p>
+                <p>Controls created by GDScript appear only while the game runs. Use <code>root: "running"</code> to check them.</p>
               </div>
             </div>
             <div class="note-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
               <div>
                 <strong>Overlap is a heuristic</strong>
-                <p>A button placed on top of a decorative image will be reported as overlapping. There is no ignore list yet.</p>
+                <p>A button over a decorative image may be flagged. Add the control to the <code>sceneguard_ignore_overlap</code> group in Godot to skip it in overlap checks.</p>
               </div>
             </div>
             <div class="note-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg>
               <div>
                 <strong>Everything stays local</strong>
-                <p>There is no account and no telemetry. The only network traffic is the local WebSocket between the server and Godot.</p>
+                <p>SceneGuard has no account or telemetry. Its only network connection is the local WebSocket between the server and Godot.</p>
+              </div>
+            </div>
+            <div class="note-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <div>
+                <strong>SceneGuard checks structure</strong>
+                <p>It does not review visual design or test multiple resolutions. It also does not check gameplay logic, animations, rendering, or performance.</p>
               </div>
             </div>
           </div>
