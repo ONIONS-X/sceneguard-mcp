@@ -299,6 +299,7 @@ npm start
 
 ## Documentation
 
+- [Launch and promotion kit](docs/LAUNCH_KIT.md)
 - [Discoverability and AI search guide](docs/DISCOVERABILITY.md)
 - [Godot Asset Library submission sheet](docs/GODOT_ASSET_LIBRARY.md)
 - [Landing page](docs/index.html)
