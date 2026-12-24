@@ -416,6 +416,11 @@
 
     /* Install */
     .install-grid { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 40px; align-items: start; }
+    .install-grid > *, .flow-grid > *, .split > *, .hero > * { min-width: 0; }
+    .step > div { min-width: 0; }
+    .cmd { min-width: 0; }
+    .tabs { min-width: 0; max-width: 100%; }
+    .tab-panel pre { max-width: 100%; }
     .steps { counter-reset: step; display: grid; gap: 22px; }
     .step { display: grid; grid-template-columns: 30px 1fr; gap: 14px; }
     .step::before {
