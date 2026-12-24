@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-> Read-only MCP server for Godot 4. One tool, `audit_scene`, reports UI layout issues, broken signal connections, and NodePaths that don't resolve in the editor scene or the running game.
+> Read-only MCP server for Godot 4. One tool, `audit_scene`, checks UI layout, signal connections, and NodePaths in the scene open in the editor or in the running game.
 
 ## Facts
 
@@ -37,8 +37,8 @@ You can also install from GitHub with `npx -y github:ONIONS-X/sceneguard-mcp`.
 
 ## Usage
 
-- `root: "scene"` audits the scene open in the Godot editor (editor plugin).
-- `root: "running"` audits the live game scene (SceneGuardRuntime autoload, works while paused).
+- `root: "scene"` checks the scene open in the Godot editor (editor plugin).
+- `root: "running"` checks the live game scene (SceneGuardRuntime autoload, works while paused).
 - Any other `root` is a node path, absolute or relative.
 
 Options: `checks` (`layout`, `signals`, `paths`), `depth` (0-64, default 16), `max_issues` (1-500, default 100), `project` (project name filter).
@@ -56,7 +56,7 @@ Options: `checks` (`layout`, `signals`, `paths`), `depth` (0-64, default 16), `m
 ## Limitations
 
 - Needs a live Godot 4 project; there is no offline `.tscn` parser.
-- Script-generated UI only appears in runtime audits.
+- UI built in GDScript only shows up in runtime audits.
 - `OVERLAP` can flag intentional overlays such as a button on a decorative image.
 - Tested on Godot 4.8.
 - Exported release builds disable the runtime bridge unless `SCENEGUARD_ENABLE_RUNTIME=1`.

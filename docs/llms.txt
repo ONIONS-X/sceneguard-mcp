@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-> Read-only MCP server for Godot 4. One tool, `audit_scene`, reports UI layout issues, broken signal connections, and NodePaths that don't resolve in the editor scene or the running game.
+> Read-only MCP server for Godot 4. One tool, `audit_scene`, checks UI layout, signal connections, and NodePaths in the scene open in the editor or in the running game.
 
 Canonical site: https://onions-x.github.io/sceneguard-mcp/
 Repository: https://github.com/ONIONS-X/sceneguard-mcp
@@ -33,7 +33,7 @@ MCP client entry:
 }
 ```
 
-Use `root: "scene"` for the edited scene and `root: "running"` for the live game. The bridge listens on 127.0.0.1:6550.
+Use `root: "scene"` for the scene open in the editor and `root: "running"` for the live game. The bridge listens on 127.0.0.1:6550.
 
 ## Links
 

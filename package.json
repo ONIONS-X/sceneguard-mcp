@@ -1,7 +1,7 @@
 {
   "name": "sceneguard-mcp",
   "version": "0.2.0",
-  "description": "Read-only Godot 4 MCP server that reports UI layout issues, broken signal connections, and missing NodePaths in the editor and running game.",
+  "description": "Read-only MCP server for Godot 4. Checks UI layout, signals, and NodePaths in the editor or the running game.",
   "license": "MIT",
   "author": "ONIONS-X",
   "homepage": "https://onions-x.github.io/sceneguard-mcp/",
