@@ -7,6 +7,8 @@ Guides: https://onions-x.github.io/sceneguard-mcp/guides/
 Repository: https://github.com/ONIONS-X/sceneguard-mcp
 npm package: sceneguard-mcp
 MCP Registry name: io.github.ONIONS-X/sceneguard
+MCP Registry listing: https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ONIONS-X%2Fsceneguard
+Glama: https://glama.ai/mcp/servers/ONIONS-X/sceneguard-mcp
 License: MIT
 
 ## Guides

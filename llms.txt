@@ -11,6 +11,8 @@
 - Transport: local stdio MCP server, with a WebSocket bridge on 127.0.0.1:6550
 - Tool: `audit_scene` (read-only; no scene edits, file access, shell, or screenshots)
 - MCP Registry name: `io.github.ONIONS-X/sceneguard`
+- MCP Registry listing: https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ONIONS-X%2Fsceneguard
+- Glama: https://glama.ai/mcp/servers/ONIONS-X/sceneguard-mcp
 
 ## Install
 
