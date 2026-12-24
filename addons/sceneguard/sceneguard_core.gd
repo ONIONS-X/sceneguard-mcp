@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "0.3.0"
+const VERSION := "0.3.1"
 const PORT := 6550
 const HOST := "127.0.0.1"
 const RECONNECT_SEC := 1.0

@@ -2,6 +2,12 @@
 
 All notable changes to SceneGuard MCP are documented here.
 
+## [0.3.1] - 2026-12-24
+
+### Fixed
+
+- Normalize the npm CLI `bin` path so npm keeps the `sceneguard-mcp` executable when packing and publishing.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
