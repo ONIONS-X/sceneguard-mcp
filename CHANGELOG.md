@@ -2,6 +2,19 @@
 
 All notable changes to SceneGuard MCP are documented here.
 
+## [0.3.0] - 2026-12-24
+
+### Added
+
+- Add the `sceneguard_ignore_overlap` group to suppress intentional overlap reports for selected controls.
+- Limit overlap checks to 100,000 sibling pairs per audit and set `stats.truncated` when the limit is reached.
+- Add Godot 4.8 integration tests for overlap checks, NodePaths, signal methods, and large sibling groups.
+- Run the Godot core integration test in CI.
+
+### Changed
+
+- Clarify that SceneGuard checks scene structure and does not provide visual, gameplay, animation, rendering, performance, or multi-resolution QA.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

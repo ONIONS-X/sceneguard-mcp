@@ -27,6 +27,15 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Set up Godot 4.8
+        run: |
+          curl -L --fail --retry 3 -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
+
+      - name: Test Godot audit core
+        run: godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path . --script tests/godot/sceneguard_core_test.gd
+
       - name: Build release assets
         run: |
           mkdir -p release

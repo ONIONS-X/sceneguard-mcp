@@ -6,6 +6,13 @@ class PathProbe extends Node:
 	var broken_path: NodePath = NodePath("Missing")
 	var valid_path: NodePath = NodePath("Exists")
 
+class SignalProbe extends Node:
+	signal changed
+
+class SignalReceiver extends Node:
+	func handle_changed() -> void:
+		pass
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -50,6 +57,18 @@ func _run() -> void:
 	assert(_has_issue(result, "BAD_NODE_PATH", "broken_path"), "Expected missing NodePath to be reported")
 	assert(not _has_issue(result, "BAD_NODE_PATH", "valid_path"), "Expected valid NodePath to pass")
 
+	var sender := SignalProbe.new()
+	sender.name = "Sender"
+	var receiver := SignalReceiver.new()
+	receiver.name = "Receiver"
+	scene.add_child(sender)
+	scene.add_child(receiver)
+	sender.connect("changed", Callable(receiver, "missing_method"))
+	sender.connect("changed", Callable(receiver, "handle_changed"))
+	result = Core.audit(scene, "running", ["signals"], 16, 100)
+	assert(_has_issue(result, "SIG_MISSING_METHOD", "missing_method"), "Expected missing signal method to be reported")
+	assert(not _has_issue(result, "SIG_MISSING_METHOD", "handle_changed"), "Expected valid signal method to pass")
+
 	var many := Control.new()
 	many.name = "ManySiblings"
 	many.size = Vector2(1100, 1000)
@@ -73,8 +92,8 @@ func _has_code(result: Dictionary, code: String) -> bool:
 			return true
 	return false
 
-func _has_issue(result: Dictionary, code: String, property: String) -> bool:
+func _has_issue(result: Dictionary, code: String, field_value: String) -> bool:
 	for issue in result.get("issues", []):
-		if issue.get("code") == code and issue.get("prop") == property:
+		if issue.get("code") == code and (issue.get("prop") == field_value or issue.get("method") == field_value):
 			return true
 	return false
