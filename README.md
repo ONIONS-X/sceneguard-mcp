@@ -15,7 +15,7 @@ Read-only, deterministic layout, signal, and NodePath audits for both the Godot 
 [![MCP stdio](https://img.shields.io/badge/MCP-stdio-22c55e.svg)](https://modelcontextprotocol.io/)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0ea5e9.svg)](https://onions-x.github.io/sceneguard-mcp/)
 
-[Website](https://onions-x.github.io/sceneguard-mcp/) · [Quick start](#quick-start) · [Tool reference](#tool-reference) · [FAQ](#faq) · [Discoverability guide](docs/DISCOVERABILITY.md)
+[Website](https://onions-x.github.io/sceneguard-mcp/) · [Quick start](#quick-start) · [Tool reference](#tool-reference) · [FAQ](#faq)
 
 </div>
 
@@ -299,11 +299,8 @@ npm start
 
 ## Documentation
 
-- [Launch and promotion kit](docs/LAUNCH_KIT.md)
-- [Discoverability and AI search guide](docs/DISCOVERABILITY.md)
-- [Godot Asset Library submission sheet](docs/GODOT_ASSET_LIBRARY.md)
-- [Landing page](docs/index.html)
-- [llms.txt](llms.txt)
+- [Landing page](https://onions-x.github.io/sceneguard-mcp/)
+- [llms.txt](https://onions-x.github.io/sceneguard-mcp/llms.txt)
 
 ## License
 

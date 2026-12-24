@@ -51,5 +51,3 @@ Use `root: "scene"` for the edited scene in Godot and `root: "running"` for the 
 
 - README: https://github.com/ONIONS-X/sceneguard-mcp#readme
 - Releases: https://github.com/ONIONS-X/sceneguard-mcp/releases
-- Discoverability guide: https://github.com/ONIONS-X/sceneguard-mcp/blob/main/docs/DISCOVERABILITY.md
-- Godot Asset Library submission sheet: https://github.com/ONIONS-X/sceneguard-mcp/blob/main/docs/GODOT_ASSET_LIBRARY.md
