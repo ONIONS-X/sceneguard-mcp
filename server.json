@@ -9,6 +9,13 @@
     "source": "github"
   },
   "version": "0.2.0",
+  "icons": [
+    {
+      "src": "https://onions-x.github.io/sceneguard-mcp/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["256x256"]
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
@@ -24,7 +31,8 @@
           "description": "WebSocket bridge port (default 6550; must match the Godot addon).",
           "isRequired": false,
           "format": "string",
-          "isSecret": false
+          "isSecret": false,
+          "default": "6550"
         }
       ]
     }
