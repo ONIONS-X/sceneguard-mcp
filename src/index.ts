@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { GodotBridge } from "./bridge.js";
@@ -6,6 +9,16 @@ import {
   type AuditSceneInput,
   type AuditToolPayload,
 } from "./schema.js";
+
+function readVersion(): string {
+  try {
+    const packageFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json");
+    const parsed = JSON.parse(fs.readFileSync(packageFile, "utf8")) as { version?: unknown };
+    return typeof parsed.version === "string" ? parsed.version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
 
 function asTextResult(payload: AuditToolPayload) {
   return {
@@ -18,7 +31,7 @@ async function main(): Promise<void> {
   const bridge = new GodotBridge();
   const server = new McpServer({
     name: "sceneguard-mcp",
-    version: "0.2.0",
+    version: readVersion(),
   });
 
   server.registerTool(

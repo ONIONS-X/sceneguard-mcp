@@ -1,10 +1,10 @@
-# SceneGuard Godot Addon
+# SceneGuard Godot addon
 
 Godot 4 editor plugin and runtime autoload for [SceneGuard MCP](https://github.com/ONIONS-X/sceneguard-mcp).
 
 ## Install
 
-Easiest: run the installer from the SceneGuard MCP package:
+The easiest way is the installer from the MCP package:
 
 ```sh
 npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"
@@ -12,11 +12,13 @@ npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"
 
 Or copy this `sceneguard` folder into your project's `addons/` directory, then:
 
-1. Enable **SceneGuard** in **Project Settings → Plugins** (editor audits).
-2. Add `res://addons/sceneguard/runtime_bridge.gd` as an autoload named `SceneGuardRuntime` (running-game audits).
+1. Enable **SceneGuard** under **Project → Project Settings → Plugins** (for editor scene audits).
+2. Add `res://addons/sceneguard/runtime_bridge.gd` as an autoload named `SceneGuardRuntime` (for audits of the running game).
 
-The bridge connects as a WebSocket client to `ws://127.0.0.1:6550`. Exported release builds stay disconnected unless `SCENEGUARD_ENABLE_RUNTIME=1` is set.
+Both connect to `ws://127.0.0.1:6550` where the `sceneguard-mcp` Node process is listening. The runtime autoload stays off in exported release builds unless `SCENEGUARD_ENABLE_RUNTIME=1` is set.
 
-Full documentation, MCP client configs, and issue codes: [github.com/ONIONS-X/sceneguard-mcp](https://github.com/ONIONS-X/sceneguard-mcp).
+The MCP server never edits scenes. It reads the scene tree and returns issues; fixes are left to your code or your agent.
 
-License: MIT. See `LICENSE`.
+Full docs: https://github.com/ONIONS-X/sceneguard-mcp
+
+MIT license, see `LICENSE`.

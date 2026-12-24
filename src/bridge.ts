@@ -26,6 +26,18 @@ type Pending = {
 
 const DEFAULT_PORT = 6550;
 const REQUEST_TIMEOUT_MS = 3000;
+// Godot audit results are small (at most 500 issues). Cap frames so a stuck or
+// hostile client cannot make the server allocate huge buffers.
+const MAX_PAYLOAD_BYTES = 1024 * 1024;
+const MAX_BRIDGE_CONNECTIONS = 32;
+
+function parsePort(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === "") return DEFAULT_PORT;
+  const port = Number(raw);
+  if (Number.isInteger(port) && port >= 1 && port <= 65535) return port;
+  console.error(`[sceneguard] invalid SCENEGUARD_PORT, using ${DEFAULT_PORT}`);
+  return DEFAULT_PORT;
+}
 
 function toError(code: AuditError["code"], msg: string): AuditErrorResult {
   return { ok: false, error: { code, msg } };
@@ -58,9 +70,28 @@ export class GodotBridge {
   private listenError: string | null = null;
   private nextId = 1;
 
-  constructor(port = Number(process.env.SCENEGUARD_PORT ?? DEFAULT_PORT)) {
-    this.port = Number.isFinite(port) && port > 0 ? port : DEFAULT_PORT;
-    this.wss = new WebSocketServer({ host: "127.0.0.1", port: this.port });
+  constructor(port = parsePort(process.env.SCENEGUARD_PORT)) {
+    this.port = Number.isInteger(port) && port >= 1 && port <= 65535 ? port : parsePort(undefined);
+    this.wss = new WebSocketServer({
+      host: "127.0.0.1",
+      port: this.port,
+      maxPayload: MAX_PAYLOAD_BYTES,
+      verifyClient: (info, cb) => {
+        // Browsers always send Origin on WebSocket handshakes. Node and Godot
+        // clients do not. Reject browser pages so a random website cannot pose
+        // as a bridge and feed made-up issues to the AI agent.
+        if (info.req.headers.origin) {
+          console.error("[sceneguard] rejected ws connection with browser Origin header");
+          cb(false, 403, "Forbidden");
+          return;
+        }
+        if (this.wss.clients.size >= MAX_BRIDGE_CONNECTIONS) {
+          cb(false, 503, "Too many connections");
+          return;
+        }
+        cb(true);
+      },
+    });
 
     this.ready = new Promise<void>((resolve) => {
       this.wss.on("connection", (ws) => this.onConnection(ws));

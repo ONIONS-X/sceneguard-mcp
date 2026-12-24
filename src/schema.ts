@@ -7,6 +7,10 @@ export const AuditSceneInputSchema = z.object({
   root: z
     .string()
     .min(1)
+    .max(1024)
+    .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), {
+      message: "root must not contain control characters",
+    })
     .default("scene")
     .describe(
       "'scene' = edited scene root, 'running' = live game scene via runtime_bridge.gd autoload, or an absolute node path like '/root/Main/UI'",
@@ -37,6 +41,7 @@ export const AuditSceneInputSchema = z.object({
   project: z
     .string()
     .min(1)
+    .max(256)
     .optional()
     .describe(
       "Optional Godot project name filter when multiple editor/runtime bridges are connected.",
@@ -175,15 +180,23 @@ export type AuditResponseMessage =
       error: AuditError;
     };
 
+function isBoundedText(value: unknown, maxLength: number): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= maxLength &&
+    !/[\u0000-\u001f\u007f]/.test(value)
+  );
+}
+
 export function isHelloMessage(value: unknown): value is HelloMessage {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   return (
     v.type === "hello" &&
     v.plugin === "sceneguard" &&
-    typeof v.version === "string" &&
-    typeof v.godot === "string" &&
-    typeof v.project === "string" &&
+    isBoundedText(v.version, 64) &&
+    isBoundedText(v.godot, 128) &&
+    isBoundedText(v.project, 256) &&
     (v.role === undefined || v.role === "editor" || v.role === "runtime")
   );
 }
@@ -280,7 +293,7 @@ export function isAuditResponseMessage(
     const r = value.result;
     return (
       isRecord(r) &&
-      typeof r.root === "string" &&
+      isBoundedText(r.root, 1024) &&
       isSourceKind(r.source) &&
       Array.isArray(r.issues) &&
       r.issues.every(isIssue) &&
@@ -289,7 +302,11 @@ export function isAuditResponseMessage(
   }
   if (value.ok === false) {
     const err = value.error;
-    return isRecord(err) && isErrorCode(err.code) && typeof err.msg === "string";
+    return (
+      isRecord(err) &&
+      isErrorCode(err.code) &&
+      isBoundedText(err.msg, 4096)
+    );
   }
   return false;
 }

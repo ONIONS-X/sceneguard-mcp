@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { WebSocket, WebSocketServer } from "ws";
 import { GodotBridge } from "../dist/bridge.js";
+import { AuditSceneInputSchema } from "../dist/schema.js";
 
 const BASE_INPUT = {
   root: "scene",
@@ -312,4 +313,37 @@ test("port already in use returns clear INTERNAL error instead of NO_CONNECTION"
     await bridge.close();
     await new Promise((resolve) => blocker.close(() => resolve()));
   }
+});
+
+test("browser-origin WebSocket connections are rejected", async () => {
+  await withBridge(17611, async (bridge, port) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin: "https://evil.example" });
+    const outcome = await new Promise((resolve) => {
+      ws.once("open", () => resolve("open"));
+      ws.once("error", (err) => resolve(err.message));
+    });
+    assert.match(String(outcome), /403|Unexpected server response/i);
+    const res = await bridge.audit(BASE_INPUT);
+    assert.equal(res.ok, false);
+    assert.equal(res.error.code, "NO_CONNECTION");
+  });
+});
+
+test("oversized WebSocket frames are rejected", async () => {
+  await withBridge(17612, async (bridge, port) => {
+    const ws = await openGodot(port, { project: "BigFrameGame" });
+    const closed = new Promise((resolve) => ws.once("close", (code) => resolve(code)));
+    ws.send("x".repeat(1024 * 1024 + 128));
+    const code = await closed;
+    assert.equal(code, 1009);
+    const res = await bridge.audit(BASE_INPUT);
+    assert.equal(res.ok, false);
+    assert.equal(res.error.code, "NO_CONNECTION");
+  });
+});
+
+test("input schema rejects oversized roots and control characters", () => {
+  assert.equal(AuditSceneInputSchema.safeParse({ root: "a".repeat(2000) }).success, false);
+  assert.equal(AuditSceneInputSchema.safeParse({ root: "scene\ninjected" }).success, false);
+  assert.equal(AuditSceneInputSchema.safeParse({ root: "scene" }).success, true);
 });

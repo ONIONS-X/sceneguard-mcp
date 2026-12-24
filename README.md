@@ -1,68 +1,52 @@
-<div align="center">
-
-<img src="addons/sceneguard/icon.png" width="112" alt="SceneGuard icon">
-
 # SceneGuard MCP
 
-**Godot 4 MCP server for AI-powered scene and UI debugging.**
+A read-only MCP server for Godot 4 that lets an AI agent inspect the UI inside the editor or the running game.
 
-Read-only, deterministic layout, signal, and NodePath audits for both the Godot editor and your running game — through one simple MCP tool.
+AI coding agents are good at writing scenes and UI code, but they can't see whether the result actually fits on screen, whether a signal still points at a method that exists, or whether a `NodePath` resolves. SceneGuard exposes one tool, `audit_scene`, that reports those things with exact node paths and rectangles.
 
 [![CI](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml)
-[![npm version](https://img.shields.io/npm/v/sceneguard-mcp.svg)](https://www.npmjs.com/package/sceneguard-mcp)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Godot 4](https://img.shields.io/badge/Godot-4.x-478cbf.svg)](https://godotengine.org/)
-[![MCP stdio](https://img.shields.io/badge/MCP-stdio-22c55e.svg)](https://modelcontextprotocol.io/)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0ea5e9.svg)](https://onions-x.github.io/sceneguard-mcp/)
 
-[Website](https://onions-x.github.io/sceneguard-mcp/) · [Quick start](#quick-start) · [Tool reference](#tool-reference) · [FAQ](#faq)
+Docs and FAQ: https://onions-x.github.io/sceneguard-mcp/
 
-</div>
+## What it checks
 
----
+| Group | Issue codes | What it looks at |
+| --- | --- | --- |
+| `layout` | `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE` | Visible `Control` nodes: children sticking out of their parent, leaf siblings overlapping, controls fully outside the viewport, zero or negative sizes |
+| `signals` | `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD` | Signal connections whose target was freed or whose method no longer exists |
+| `paths` | `BAD_NODE_PATH` | Exported or script-level `NodePath` properties pointing at a node that isn't there |
 
-## What is SceneGuard MCP?
+It does not edit the scene, write files, take screenshots, or parse `.tscn` files on its own. Godot has to be open with the addon loaded (editor) or the game running (runtime).
 
-SceneGuard MCP is a [Model Context Protocol](https://modelcontextprotocol.io/) server that gives AI coding agents a read-only diagnostic bridge into Godot 4 projects. It exposes **one tool**, `audit_scene`, which reports deterministic issues in three groups:
+## Requirements
 
-- **Layout** — visible `Control` overflow, overlap, offscreen placement, and zero/negative sizes.
-- **Signals** — broken connections with missing targets or missing methods.
-- **NodePaths** — exported or script-variable `NodePath` properties that point nowhere.
+- Godot 4.x (tested on 4.8)
+- Node.js 20 or newer
+- An MCP client that can run a local `stdio` server (OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, etc.)
 
-It works with any MCP-capable client, including **OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, Cline, WindSurf, Zed, and JetBrains AI clients**, and can inspect both the scene open in the Godot editor (`root: "scene"`) and the live game UI generated at runtime (`root: "running"`).
+## Install
 
-SceneGuard does **not** edit scenes, take screenshots, parse `.tscn` files directly, or expose generic file/editor tools.
+### 1. Add the Godot addon
 
-## Why use SceneGuard?
-
-- **Live truth, not guesses.** It inspects the real Godot scene tree, including UI built in code at runtime.
-- **Deterministic output.** Stable issue ordering, stable JSON shape, and a hard cap via `max_issues`.
-- **Safe by design.** One read-only tool, localhost-only WebSocket bridge, no mutations, no screenshots.
-- **Built for AI agents.** Compact JSON, explicit error codes, and precise node paths.
-- **Works with your workflow.** Editor plugin for scene audits; optional runtime autoload for gameplay and paused-game audits.
-- **Zero-config bridge port.** Uses `127.0.0.1:6550` by default.
-
-## Quick start
-
-### 1. Install the Godot addon
-
-Run the installer against your Godot project folder:
+Run this from your project folder (or pass the folder as an argument):
 
 ```sh
 npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"
 ```
 
-No npm account or publish required — use the GitHub package directly:
+The installer copies `addons/sceneguard/`, turns on the editor plugin, and registers the `SceneGuardRuntime` autoload. It leaves the rest of `project.godot` alone and is safe to run again.
+
+If the npm package isn't reachable yet, the GitHub copy works the same way:
 
 ```sh
 npx -y github:ONIONS-X/sceneguard-mcp install-addon "D:/Path/To/YourGame"
 ```
 
-The installer copies `addons/sceneguard/`, enables the editor plugin in `project.godot`, and adds the `SceneGuardRuntime` autoload. Existing project settings are preserved.
+To install by hand, grab the addon ZIP from the [latest release](https://github.com/ONIONS-X/sceneguard-mcp/releases/latest), unpack it in your project root, enable **SceneGuard** under **Project → Project Settings → Plugins**, and add `res://addons/sceneguard/runtime_bridge.gd` as an autoload named `SceneGuardRuntime`. Both pieces are optional: the plugin handles editor audits, the autoload handles running-game audits.
 
-Prefer manual install? Download the [addon release ZIP](https://github.com/ONIONS-X/sceneguard-mcp/releases/latest/download/sceneguard-addon.zip), extract it at your project root, then enable **SceneGuard** in **Project Settings → Plugins** and add `res://addons/sceneguard/runtime_bridge.gd` as autoload `SceneGuardRuntime`.
-
-### 2. Add the MCP server to your AI client
+### 2. Point your MCP client at it
 
 **OpenCode** (`opencode.jsonc`):
 
@@ -107,183 +91,157 @@ Prefer manual install? Download the [addon release ZIP](https://github.com/ONION
 }
 ```
 
-Until the npm package is published, replace `["npx", "-y", "sceneguard-mcp"]` with `["npx", "-y", "github:ONIONS-X/sceneguard-mcp"]`.
+### 3. Ask for an audit
 
-### 3. Ask your AI agent to audit
+Open the scene you want to check in Godot (or run the game for runtime UI), then ask something like:
 
-Example prompt:
+> Audit the running game with `audit_scene`, group the issues by code, and suggest a fix for each one.
 
-> Use `audit_scene` with `root: "running"` and `checks: ["layout", "signals", "paths"]`. Group issues by code and explain the likely fix for each.
+## What the output looks like
 
-Or from an OpenCode Code Mode session:
+Input:
 
-```js
-const result = await tools.sceneguard.audit_scene({
-  root: "scene",
-  checks: ["layout", "signals", "paths"],
-  depth: 24,
-  max_issues: 100,
-});
-return result;
-```
-
-## Tool reference
-
-### `audit_scene`
-
-```ts
+```json
 {
-  root?: string;        // default "scene"
-  checks?: Array<"layout" | "signals" | "paths">; // default all three
-  depth?: number;       // 0..64, default 16
-  max_issues?: number;  // 1..500, default 100
-  project?: string;     // optional Godot project-name filter
+  "root": "running",
+  "checks": ["layout", "signals", "paths"],
+  "depth": 16,
+  "max_issues": 100
 }
 ```
 
-`root` accepts:
-
-| Value | Meaning | Bridge |
-| --- | --- | --- |
-| `"scene"` | Root of the scene currently open in the Godot editor | Editor only |
-| `"running"` | `get_tree().current_scene` of the running game | Runtime only |
-| `"/root/Main/UI"` or a relative path | Explicit node root | Runtime preferred, editor fallback |
-
-### Output
-
-Success:
+Output (trimmed):
 
 ```json
 {
   "ok": true,
-  "root": "res://src/ui/desk_view.tscn",
-  "source": "scene",
-  "issues": [],
+  "root": "/root/Main",
+  "source": "running",
+  "issues": [
+    {
+      "code": "OVERFLOW",
+      "path": "UI/HUD/HealthBar/Fill",
+      "parent": "UI/HUD/HealthBar",
+      "overflow": [0, 0, 12, 0],
+      "clipped": true,
+      "rect": [24, 510, 212, 18],
+      "parent_rect": [24, 510, 200, 18]
+    }
+  ],
   "stats": {
-    "scanned": 11,
-    "issues": 0,
+    "scanned": 241,
+    "issues": 1,
     "truncated": false,
     "checks": ["layout", "signals", "paths"]
   }
 }
 ```
 
-Failure:
+An error looks like this:
 
 ```json
 {"ok":false,"error":{"code":"NO_CONNECTION","msg":"No Godot bridge connected on 127.0.0.1:6550"}}
 ```
 
-Errors use only these codes:
+The full list of error codes is `NO_CONNECTION`, `MULTIPLE_CONNECTIONS`, `NO_SCENE`, `BAD_ROOT`, `TIMEOUT`, `BAD_RESPONSE`, `INTERNAL`.
 
-```text
-NO_CONNECTION
-MULTIPLE_CONNECTIONS
-NO_SCENE
-BAD_ROOT
-TIMEOUT
-BAD_RESPONSE
-INTERNAL
-```
+## Tool reference
 
-## Checks and issue codes
+`audit_scene` takes:
 
-### `layout`
+| Field | Default | Notes |
+| --- | --- | --- |
+| `root` | `"scene"` | `"scene"` audits the scene open in the editor. `"running"` audits `get_tree().current_scene` in the running game. Anything else is treated as a node path, absolute (`/root/Main/UI`) or relative to the current scene. |
+| `checks` | `["layout", "signals", "paths"]` | Any non-empty subset. |
+| `depth` | `16` | 0 to 64. `0` scans only the root. |
+| `max_issues` | `100` | 1 to 500. Results are sorted by a stable key and truncated at this count. |
+| `project` | none | Project name filter, useful when more than one editor or game is connected. |
 
-Visible `Control` nodes only, depth-limited, in stable tree order.
+Which bridge answers a request:
 
-| Code | Meaning |
-| --- | --- |
-| `NEG_SIZE` | Visible control has zero or negative width/height |
-| `OFFSCREEN` | Visible control is entirely outside its viewport |
-| `OVERFLOW` | Visible child extends past its visible parent `Control` |
-| `OVERLAP` | Two visible leaf-like sibling controls under the same parent overlap |
+| `root` | Editor plugin | Runtime autoload |
+| --- | --- | --- |
+| `"scene"` | yes | no |
+| `"running"` | no | yes |
+| node path | fallback | preferred |
 
-Containers and controls with visible `Control` children are excluded from overlap candidates to reduce false positives.
+When several bridges match, pass `project` to pick one. Otherwise you get `MULTIPLE_CONNECTIONS` with the connected project names.
 
-### `signals`
+## How the checks behave
 
-| Code | Meaning |
-| --- | --- |
-| `SIG_MISSING_TARGET` | Connection target was freed or is no longer valid |
-| `SIG_MISSING_METHOD` | Target lacks the connected method or the callable is invalid |
+**Layout** only looks at visible `Control` nodes inside the tree. `OVERFLOW` compares a child's global rect with its parent `Control` and allows 1px of rounding. `OVERLAP` compares sibling controls under the same parent, but skips `Container` nodes and any control that has visible `Control` children. That removes most container and background noise, though a deliberate overlay (a `Button` on top of a decorative `TextureRect`, for example) will still show up as an overlap.
 
-Editor-internal connections (`Class::method`, custom callables, and targets outside the edited scene) are ignored for editor scene audits.
+**Signals** skips editor-internal connections (`Class::method`), custom callables, and (for editor scene audits) connections whose target lives outside the edited scene. That keeps the Godot editor's own wiring out of the results.
 
-### `paths`
+**Paths** only checks `NodePath` properties marked as script variables (exported or plain `var`). Built-in engine properties are ignored.
 
-| Code | Meaning |
-| --- | --- |
-| `BAD_NODE_PATH` | A script-variable or exported `NodePath` property points to a node that does not exist |
+## Editor vs running game
 
-## Godot editor vs running game
-
-| Feature | Editor plugin | Runtime autoload |
+| | Editor plugin | Runtime autoload |
 | --- | --- | --- |
 | File | `addons/sceneguard/sceneguard.gd` | `addons/sceneguard/runtime_bridge.gd` |
-| Enable | Project Settings → Plugins → SceneGuard | Autoload named `SceneGuardRuntime` |
-| Audits | `root: "scene"`, explicit paths | `root: "running"`, explicit paths |
-| Answers while paused | n/a | Yes (`PROCESS_MODE_ALWAYS`) |
-| Exported release builds | n/a | Disabled unless `SCENEGUARD_ENABLE_RUNTIME=1` |
+| Enabled by | Project Settings → Plugins → SceneGuard | Autoload `SceneGuardRuntime` |
+| Answers `root: "scene"` | yes | no (returns its current scene for `"running"`) |
+| Answers `root: "running"` | no | yes |
+| Works while paused | n/a | yes (`PROCESS_MODE_ALWAYS`) |
+| Exported release builds | n/a | off unless `SCENEGUARD_ENABLE_RUNTIME=1` is set |
 
-The installer configures both for you.
+`install-addon` sets up both. The `--no-plugin` and `--no-autoload` flags skip either half.
 
-## Configuration
+## Settings
 
-| Setting | Default | Notes |
+| What | Default | How to change |
 | --- | --- | --- |
-| Bridge port | `6550` | `SCENEGUARD_PORT` env var on the MCP server; currently the Godot addon const `PORT` must be changed to match |
-| Request timeout | `3000 ms` | Fixed per request |
-| Bridge host | `127.0.0.1` | Localhost only |
+| Bridge host | `127.0.0.1` | Fixed |
+| Bridge port | `6550` | `SCENEGUARD_PORT` on the MCP server, and the `PORT` constant in `addons/sceneguard/sceneguard_core.gd` for both Godot roles |
+| Request timeout | 3000 ms | Fixed in `src/bridge.ts` |
 
-## FAQ
+One request per bridge connection is allowed at a time, and an audit times out after 3 seconds. Very large scenes with expensive script getters can hit that limit.
 
-### Is there an MCP server for Godot 4?
+## Things to know
 
-Yes — SceneGuard MCP is a read-only MCP server built specifically for Godot 4 scene and UI diagnostics. It provides UI layout, signal connection, and NodePath checks in the editor and in running games.
+- **It's a live bridge.** If Godot isn't open (or the game isn't running), you get `NO_CONNECTION`. There is no offline `.tscn` parser.
+- **Runtime-generated UI only appears in runtime audits.** A scene open in the editor shows only what is saved in that scene; UI built in GDScript shows up with `root: "running"`.
+- **Overlap is a heuristic.** Leaf siblings that intentionally sit on top of each other will be reported. There is no ignore list yet.
+- **Godot must be trusted.** The addon runs inside your project and reads nodes and script properties; `node.get(prop)` can invoke GDScript property getters just like normal game code would.
 
-### Can AI agents find Godot UI layout bugs automatically?
+## Security notes
 
-Yes. With SceneGuard MCP connected, an agent can call `audit_scene` to retrieve deterministic layout issues (`OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`) with exact node paths and rectangles, then propose or apply fixes in your codebase.
+- The MCP server exposes one read-only tool. There are no file, shell, editor, or screenshot tools.
+- The WebSocket server binds to `127.0.0.1` only. WebSocket handshakes that carry a browser `Origin` header are rejected, so a website you visit can't register itself as a Godot bridge and feed fake issues to your agent.
+- Frames are capped at 1 MiB and at 32 concurrent bridge connections.
+- Input strings are length-limited, and hello/response messages from Godot are validated before being returned.
+- Any local process running as your user can still connect without an `Origin` header. There is no shared-secret authentication; this is meant for a single-user desktop machine.
+- The runtime bridge stays disconnected in exported release builds unless `SCENEGUARD_ENABLE_RUNTIME=1` is set in the environment.
 
-### Does SceneGuard work with runtime-generated Godot UI?
+## Troubleshooting
 
-Yes. Add `runtime_bridge.gd` as the `SceneGuardRuntime` autoload and audit with `root: "running"`. This is especially useful for UI built in GDScript, dynamic lists, and Companion Mode layouts.
+| Symptom | Likely cause |
+| --- | --- |
+| `NO_CONNECTION` with `root: "scene"` | Godot isn't open, the SceneGuard plugin isn't enabled, or the MCP server hasn't finished starting. |
+| `NO_CONNECTION` with `root: "running"` | The game isn't running or `SceneGuardRuntime` isn't in the autoload list. |
+| `INTERNAL` mentioning the port | Something else (often an older SceneGuard MCP process) is using port 6550. Close it or set `SCENEGUARD_PORT` on both sides. |
+| `MULTIPLE_CONNECTIONS` | More than one editor/game is connected. Pass `project` with the name from the error message. |
+| `TIMEOUT` | The audit took over 3 seconds. Lower `depth`, or run fewer checks. |
+| `BAD_RESPONSE` | The connected bridge sent something that didn't match the protocol. Check the Godot console for script errors. |
 
-### Is SceneGuard read-only?
-
-Yes. The MCP server exposes only `audit_scene`. It does not mutate scenes, modify files, take screenshots, or provide generic editor/file tools. The Godot bridge listens only on localhost.
-
-### Does SceneGuard parse `.tscn` files without Godot running?
-
-No. SceneGuard is a live bridge: Godot must be open with the editor plugin enabled, or the game running with the runtime autoload. This keeps results accurate for runtime-generated UI and avoids a partial `.tscn` parser.
-
-### Which MCP clients work with SceneGuard?
-
-Any client that supports local `stdio` MCP servers, such as OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, Cline, Windsurf, Zed, and JetBrains AI clients.
-
-## Architecture
+## How it's put together
 
 ```text
-AI client (MCP stdio)
-        │
-        ▼
+MCP client (stdio)
+      |
+      v
 sceneguard-mcp (Node.js)
-  ├─ exposes audit_scene
-  └─ WebSocket server on 127.0.0.1:6550
-        ▲
-        │ role: "editor" or "runtime"
-┌───────┴─────────────────────────────┐
-│ Godot 4                              │
-│  ├─ EditorPlugin  → sceneguard.gd   │
-│  └─ Autoload      → runtime_bridge  │
-└─────────────────────────────────────┘
+  |-- tool: audit_scene
+  `-- WebSocket server on 127.0.0.1:6550
+            ^
+            | first message: hello { role: "editor" | "runtime" }
+   Godot 4  |
+     |-- EditorPlugin (sceneguard.gd)
+     `-- Autoload     (runtime_bridge.gd)
 ```
 
-- Node hosts a local WebSocket server (`ws://127.0.0.1:6550`).
-- Godot clients send a `hello` message with `role: "editor" | "runtime"`.
-- Requests are single-flight per connection with a 3000 ms timeout.
-- MCP stdio logs go to stderr only; stdout stays protocol-clean.
+Godot connects out to the Node process, so no port is opened inside Godot itself. Logs go to stderr so stdout stays clean for MCP.
 
 ## Development
 
@@ -295,13 +253,8 @@ npm test
 npm start
 ```
 
-`npm test` builds TypeScript and runs the Node test suites for protocol routing, validation, error handling, port conflicts, and the `install-addon` CLI.
-
-## Documentation
-
-- [Landing page](https://onions-x.github.io/sceneguard-mcp/)
-- [llms.txt](https://onions-x.github.io/sceneguard-mcp/llms.txt)
+`npm test` compiles the TypeScript and runs the test suite: routing between editor and runtime bridges, response validation, port conflicts, browser-origin rejection, frame size limits, and the `install-addon` CLI. The tests use ports 17600-17612 so they don't collide with a running server on 6550.
 
 ## License
 
-MIT © 2026 ONIONS-X. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

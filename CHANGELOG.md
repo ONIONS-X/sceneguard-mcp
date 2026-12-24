@@ -26,3 +26,10 @@ All notable changes to SceneGuard MCP are documented here.
 - False-positive `SIG_MISSING_METHOD` issues from editor-internal connections.
 - Freed/out-of-tree node handling in diagnostics.
 - Stale MCP processes masking port conflicts as `NO_CONNECTION`.
+
+### Security
+
+- Reject WebSocket connections that carry a browser `Origin` header, so a visited web page cannot register as a fake Godot bridge.
+- Cap WebSocket frames at 1 MiB and bridge connections at 32.
+- Limit input path/project lengths, reject control characters in paths, and validate hello/error strings from the bridge.
+- Validate `SCENEGUARD_PORT` before using it.

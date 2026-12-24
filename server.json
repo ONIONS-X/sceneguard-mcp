@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.onions-x/sceneguard",
-  "title": "SceneGuard - Godot 4 Scene & UI Audit MCP",
-  "description": "Read-only Godot 4 MCP server for deterministic UI layout, signal, and NodePath audits.",
+  "title": "SceneGuard - Godot 4 UI checks for AI agents",
+  "description": "Read-only Godot 4 MCP server that reports UI layout issues, broken signal connections, and missing NodePaths in the editor and running game.",
   "websiteUrl": "https://onions-x.github.io/sceneguard-mcp/",
   "repository": {
     "url": "https://github.com/ONIONS-X/sceneguard-mcp",
