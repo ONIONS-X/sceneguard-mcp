@@ -4,6 +4,7 @@ const VERSION := "0.2.0"
 const PORT := 6550
 const HOST := "127.0.0.1"
 const RECONNECT_SEC := 1.0
+const MAX_OVERLAP_PAIRS := 100000
 
 const VALID_CHECKS := ["layout", "signals", "paths"]
 const IGNORE_OVERLAP_GROUP := "sceneguard_ignore_overlap"
@@ -254,6 +255,7 @@ static func _check_layout(nodes: Array[Dictionary], issues: Array[Dictionary], m
 	# Pairwise sibling overlap, grouped by parent in tree order, candidates only.
 	var groups: Dictionary = {}
 	var group_order: Array[int] = []
+	var overlap_pairs_checked := 0
 	for entry in nodes:
 		var node: Node = entry["node"]
 		if not _is_overlap_candidate(node):
@@ -281,6 +283,9 @@ static func _check_layout(nodes: Array[Dictionary], issues: Array[Dictionary], m
 			for j in range(i + 1, group.size()):
 				if issues.size() >= max_issues:
 					return true
+				if overlap_pairs_checked >= MAX_OVERLAP_PAIRS:
+					return true
+				overlap_pairs_checked += 1
 				var b_entry: Dictionary = group[j]
 				var b_node: Node = b_entry["node"]
 				if not (b_node is Control):

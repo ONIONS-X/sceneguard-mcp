@@ -58,6 +58,7 @@ Options: `checks` (`layout`, `signals`, `paths`), `depth` (0-64, default 16), `m
 - Needs a live Godot 4 project; there is no offline `.tscn` parser.
 - UI built in GDScript only shows up in runtime audits.
 - `OVERLAP` can flag intentional overlays. Add the control to the `sceneguard_ignore_overlap` group to skip it in overlap checks.
+- Overlap checks stop after 100,000 sibling pairs and set `stats.truncated` when the limit is reached.
 - Structural checks only: no visual design review, multi-resolution testing, or gameplay, animation, rendering, and performance checks.
 - Tested on Godot 4.8.
 - Exported release builds disable the runtime bridge unless `SCENEGUARD_ENABLE_RUNTIME=1`.

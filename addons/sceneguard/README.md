@@ -23,6 +23,8 @@ The MCP server reads the scene tree and reports issues. It does not edit scenes.
 
 SceneGuard may report controls that are meant to overlap, such as a button over an image. To suppress overlap reports for a control, add it to the `sceneguard_ignore_overlap` group in Godot's **Node → Groups** panel. This only skips that control in overlap checks; layout overflow, size, and offscreen checks still run.
 
+To keep large scenes responsive, each audit checks up to 100,000 sibling pairs. If it reaches that limit, `stats.truncated` is `true`.
+
 Full docs: https://github.com/ONIONS-X/sceneguard-mcp
 
 MIT license, see `LICENSE`.
