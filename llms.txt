@@ -10,7 +10,7 @@
 - License: MIT
 - Transport: local stdio MCP server, with a WebSocket bridge on 127.0.0.1:6550
 - Tool: `audit_scene` (read-only; no scene edits, file access, shell, or screenshots)
-- MCP Registry name: `io.github.onions-x/sceneguard`
+- MCP Registry name: `io.github.ONIONS-X/sceneguard`
 
 ## Install
 

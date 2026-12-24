@@ -6,7 +6,7 @@ Canonical site: https://onions-x.github.io/sceneguard-mcp/
 Guides: https://onions-x.github.io/sceneguard-mcp/guides/
 Repository: https://github.com/ONIONS-X/sceneguard-mcp
 npm package: sceneguard-mcp
-MCP Registry name: io.github.onions-x/sceneguard
+MCP Registry name: io.github.ONIONS-X/sceneguard
 License: MIT
 
 ## Guides

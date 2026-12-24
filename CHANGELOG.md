@@ -2,6 +2,12 @@
 
 All notable changes to SceneGuard MCP are documented here.
 
+## [0.3.2] - 2026-12-24
+
+### Fixed
+
+- Match the MCP Registry server namespace to the canonical GitHub account casing so registry publishing can authorize it.
+
 ## [0.3.1] - 2026-12-24
 
 ### Fixed
