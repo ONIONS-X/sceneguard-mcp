@@ -3,24 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SceneGuard MCP - Godot 4 UI Debugging & Scene Validation</title>
-  <meta name="description" content="Find UI layout problems, broken signal connections, and invalid NodePaths in Godot 4 with SceneGuard, a read-only MCP server for AI coding agents. Audit the editor scene or running game.">
+  <title>SceneGuard MCP - Find what broke in your Godot UI</title>
+  <meta name="description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.">
   <meta name="author" content="ONIONS-X">
   <meta name="robots" content="index, follow">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#050a14">
   <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="sitemap" type="application/xml" href="sitemap.xml">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SceneGuard MCP">
-  <meta property="og:title" content="SceneGuard MCP - Godot 4 UI Debugging & Scene Validation">
-  <meta property="og:description" content="Find UI layout problems, broken signal connections, and invalid NodePaths in Godot 4 with SceneGuard, a read-only MCP server for AI coding agents. Audit the editor scene or running game.">
+  <meta property="og:title" content="SceneGuard MCP - Find what broke in your Godot UI">
+  <meta property="og:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/">
-  <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/icon.png">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="SceneGuard MCP - Godot 4 UI Debugging & Scene Validation">
-  <meta name="twitter:description" content="Find UI layout problems, broken signal connections, and invalid NodePaths in Godot 4 with SceneGuard, a read-only MCP server for AI coding agents. Audit the editor scene or running game.">
+  <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SceneGuard MCP: Find what broke in your Godot UI.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SceneGuard MCP - Find what broke in your Godot UI">
+  <meta name="twitter:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.">
+  <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
 
   <script type="application/ld+json">
   {
@@ -32,7 +36,7 @@
         "alternateName": "sceneguard-mcp",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "description": "Find UI layout problems, broken signal connections, and invalid NodePaths in Godot 4 with SceneGuard, a read-only MCP server for AI coding agents. Audit the editor scene or running game.",
+        "description": "Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.",
         "url": "https://onions-x.github.io/sceneguard-mcp/",
         "codeRepository": "https://github.com/ONIONS-X/sceneguard-mcp",
         "programmingLanguage": ["TypeScript", "GDScript"],
@@ -70,26 +74,30 @@
 
   <style>
     :root {
-      --bg: #080d18;
-      --bg-2: #0d1526;
-      --panel: rgba(17, 27, 46, 0.78);
-      --panel-solid: #111b2e;
-      --border: rgba(125, 160, 210, 0.18);
+      color-scheme: dark;
+      --bg: #050a14;
+      --bg-2: #0a1324;
+      --panel: rgba(14, 24, 43, 0.72);
+      --panel-2: rgba(19, 31, 54, 0.86);
+      --border: rgba(125, 160, 210, 0.16);
       --border-strong: rgba(125, 160, 210, 0.34);
-      --text: #e9eff9;
-      --muted: #98a9c2;
-      --dim: #6f819c;
+      --text: #eef4fc;
+      --muted: #9fb0c8;
+      --dim: #6b7d99;
       --accent: #2dd4bf;
-      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-soft: rgba(45, 212, 191, 0.11);
       --accent-2: #7dd3fc;
+      --accent-3: #818cf8;
       --pink: #f472b6;
       --amber: #fbbf24;
-      --code: #070c16;
-      --radius: 14px;
+      --green: #86efac;
+      --code: #050911;
+      --radius: 18px;
       --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
     }
+
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; overflow-x: clip; }
     body {
       margin: 0;
       background: var(--bg);
@@ -98,16 +106,22 @@
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      overflow-x: clip;
     }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #050a14; }
+    ::-webkit-scrollbar-thumb { background: #1e2f4a; border-radius: 999px; border: 2px solid #050a14; }
+    ::-webkit-scrollbar-thumb:hover { background: #2d4568; }
     body::before {
       content: "";
       position: fixed;
       inset: 0;
       z-index: -2;
       background:
-        radial-gradient(900px 520px at 12% -8%, rgba(45, 212, 191, 0.16), transparent 62%),
-        radial-gradient(760px 460px at 92% 2%, rgba(56, 130, 246, 0.15), transparent 60%),
-        linear-gradient(180deg, #0a1120 0%, var(--bg) 46%);
+        radial-gradient(900px 520px at 8% -10%, rgba(45, 212, 191, 0.18), transparent 62%),
+        radial-gradient(780px 480px at 94% 0%, rgba(56, 130, 246, 0.17), transparent 60%),
+        radial-gradient(700px 520px at 50% 110%, rgba(129, 140, 248, 0.1), transparent 64%),
+        linear-gradient(180deg, #081122 0%, var(--bg) 48%);
     }
     body::after {
       content: "";
@@ -115,27 +129,51 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      opacity: 0.35;
+      opacity: 0.42;
       background-image:
-        linear-gradient(rgba(125, 160, 210, 0.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(125, 160, 210, 0.055) 1px, transparent 1px);
+        linear-gradient(rgba(125, 160, 210, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 160, 210, 0.06) 1px, transparent 1px);
       background-size: 56px 56px;
-      mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 78%);
-      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), transparent 78%);
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95), transparent 76%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.95), transparent 76%);
     }
+    ::selection { background: rgba(45, 212, 191, 0.3); color: #fff; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
     a { color: var(--accent-2); text-decoration: none; }
     a:hover { text-decoration: underline; text-underline-offset: 3px; }
     code, pre { font-family: var(--mono); }
+    :not(pre) > code {
+      background: rgba(148, 163, 184, 0.13);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      color: #dbe7f7;
+    }
     .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+
+    /* Scroll progress */
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 60;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2) 55%, var(--accent-3));
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      pointer-events: none;
+    }
 
     /* Header */
     header.site {
       position: sticky;
       top: 0;
-      z-index: 20;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: rgba(8, 13, 24, 0.72);
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(5, 10, 20, 0.72);
       border-bottom: 1px solid rgba(125, 160, 210, 0.12);
     }
     .nav {
@@ -143,7 +181,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 18px;
-      height: 64px;
+      height: 68px;
     }
     .brand {
       display: inline-flex;
@@ -151,46 +189,70 @@
       gap: 10px;
       color: var(--text);
       font-weight: 700;
-      letter-spacing: -0.01em;
-      font-size: 1.02rem;
+      letter-spacing: -0.015em;
+      font-size: 1.04rem;
     }
     .brand:hover { text-decoration: none; }
-    .brand img { width: 30px; height: 30px; border-radius: 8px; display: block; }
-    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 0.92rem; }
-    .nav-links a { color: var(--muted); }
+    .brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: block;
+      box-shadow: 0 0 22px rgba(45, 212, 191, 0.22);
+    }
+    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 0.9rem; }
+    .nav-links a { color: var(--muted); transition: color 0.15s ease; }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
     .nav-cta {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 7px 13px;
-      border-radius: 9px;
+      padding: 7px 14px;
+      border-radius: 10px;
       border: 1px solid var(--border-strong);
       color: var(--text) !important;
-      background: rgba(255, 255, 255, 0.03);
-      transition: border-color 0.15s ease, background 0.15s ease;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
     }
-    .nav-cta:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+    .nav-cta:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
     .nav-cta svg { width: 15px; height: 15px; }
 
     /* Hero */
+    .hero-section { position: relative; padding: 84px 0 56px; border-top: 0; }
+    .hero-section::before {
+      content: "";
+      position: absolute;
+      top: -160px;
+      right: -140px;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.16), transparent 64%);
+      filter: blur(10px);
+      pointer-events: none;
+      z-index: -1;
+    }
     .hero {
       display: grid;
-      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-      gap: 44px;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 52px;
       align-items: center;
-      padding: 78px 0 64px;
     }
+    .hero > * { min-width: 0; }
     .eyebrow {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
+      gap: 9px;
+      padding: 6px 12px 6px 10px;
+      margin-bottom: 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      background: rgba(45, 212, 191, 0.07);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 18px;
+      color: #9ff3e8;
     }
     .eyebrow::before {
       content: "";
@@ -199,36 +261,48 @@
       border-radius: 50%;
       background: var(--accent);
       box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.16);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.16); }
+      50% { box-shadow: 0 0 0 7px rgba(45, 212, 191, 0.05); }
     }
     h1 {
       margin: 0 0 20px;
-      font-size: clamp(2.25rem, 4.7vw, 3.65rem);
-      line-height: 1.06;
-      letter-spacing: -0.035em;
+      font-size: clamp(2.5rem, 5.1vw, 4rem);
+      line-height: 1.03;
+      letter-spacing: -0.045em;
       font-weight: 800;
     }
     h1 .grad {
-      background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 85%);
+      background: linear-gradient(100deg, var(--accent) 5%, var(--accent-2) 58%, #c4b5fd 100%);
+      background-size: 180% 100%;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
+      animation: sheen 9s ease-in-out infinite alternate;
+    }
+    @keyframes sheen {
+      from { background-position: 0% 50%; }
+      to { background-position: 100% 50%; }
     }
     .lead {
       margin: 0 0 26px;
       color: var(--muted);
-      font-size: 1.08rem;
-      max-width: 56ch;
+      font-size: 1.09rem;
+      line-height: 1.72;
+      max-width: 55ch;
     }
     .install-line {
       display: flex;
       align-items: center;
       gap: 10px;
       background: var(--code);
-      border: 1px solid var(--border);
-      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
       padding: 9px 9px 9px 14px;
-      max-width: 520px;
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+      max-width: 540px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(45, 212, 191, 0.05) inset;
     }
     .install-line code {
       flex: 1;
@@ -255,60 +329,103 @@
       font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     .copy-btn:hover { background: rgba(45, 212, 191, 0.18); border-color: var(--accent); }
-    .copy-btn.copied { color: #86efac; border-color: rgba(134, 239, 172, 0.5); background: rgba(134, 239, 172, 0.1); }
+    .copy-btn.copied { color: var(--green); border-color: rgba(134, 239, 172, 0.5); background: rgba(134, 239, 172, 0.1); }
     .copy-btn svg { width: 14px; height: 14px; }
-    .hero-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+    .hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
+      padding: 10px 17px;
+      border-radius: 11px;
+      font-weight: 650;
       font-size: 0.93rem;
       border: 1px solid var(--border-strong);
       color: var(--text);
       background: rgba(255, 255, 255, 0.03);
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     }
-    .btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+    .btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); background: rgba(255, 255, 255, 0.06); }
     .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #032420;
+      background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+      border-color: transparent;
+      color: #03191c;
+      box-shadow: 0 10px 30px rgba(45, 212, 191, 0.24);
     }
-    .btn.primary:hover { background: #5eead4; border-color: #5eead4; }
+    .btn.primary:hover { box-shadow: 0 14px 36px rgba(45, 212, 191, 0.36); background: linear-gradient(135deg, #5eead4, #7dd3fc); }
     .btn svg { width: 16px; height: 16px; }
     .hero-meta {
-      margin-top: 20px;
-      font-size: 0.85rem;
+      margin-top: 22px;
+      font-size: 0.78rem;
       color: var(--dim);
       display: flex;
       flex-wrap: wrap;
-      gap: 7px 14px;
+      gap: 8px;
     }
-    .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
-    .hero-meta i {
-      width: 5px; height: 5px; border-radius: 50%; background: var(--dim); display: inline-block;
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(16, 26, 45, 0.45);
     }
+    .hero-meta i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); display: inline-block; }
 
     /* Terminal card */
+    .hero-visual { position: relative; }
+    .term-wrap { position: relative; }
+    .float-tag {
+      position: absolute;
+      top: -15px;
+      right: -8px;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 114, 182, 0.38);
+      background: rgba(19, 14, 31, 0.92);
+      color: #fbcfe8;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42), 0 0 26px rgba(244, 114, 182, 0.14);
+      animation: float 5.5s ease-in-out infinite;
+    }
+    .float-tag::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow: 0 0 10px var(--pink);
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
     .term {
-      background: linear-gradient(180deg, rgba(16, 26, 45, 0.96), rgba(8, 13, 24, 0.97));
+      background: linear-gradient(180deg, rgba(15, 25, 44, 0.97), rgba(5, 9, 17, 0.98));
       border: 1px solid var(--border-strong);
-      border-radius: 16px;
+      border-radius: var(--radius);
       overflow: hidden;
       box-shadow:
-        0 34px 80px rgba(0, 0, 0, 0.5),
-        0 0 0 1px rgba(255, 255, 255, 0.02) inset,
-        0 0 70px rgba(45, 212, 191, 0.08);
-      transform: perspective(1400px) rotateY(-4deg) rotateX(1.5deg);
-      transition: transform 0.3s ease;
+        0 40px 90px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+        0 0 80px rgba(45, 212, 191, 0.09);
+      transform: perspective(1500px) rotateY(-5deg) rotateX(1.5deg);
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
     }
-    .term:hover { transform: perspective(1400px) rotateY(0deg) rotateX(0deg); }
+    .term:hover {
+      transform: perspective(1500px) rotateY(0deg) rotateX(0deg);
+      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 0 110px rgba(45, 212, 191, 0.16);
+    }
     .term-bar {
       display: flex;
       align-items: center;
@@ -318,37 +435,85 @@
       background: rgba(255, 255, 255, 0.025);
     }
     .dot { width: 11px; height: 11px; border-radius: 50%; background: #33415a; }
-    .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
-    .term-title { margin-left: 8px; font-size: 0.8rem; color: var(--dim); font-family: var(--mono); }
-    .term-body { padding: 18px 18px 16px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.7; overflow-x: auto; }
-    .tl { white-space: pre; }
-    .c-muted { color: #5b6e8a; }
-    .c-key { color: #7dd3fc; }
-    .c-str { color: #86efac; }
-    .c-num { color: #fbbf24; }
+    .dot.r { background: #ff5f57; }
+    .dot.y { background: #febc2e; }
+    .dot.g { background: #28c840; }
+    .term-title { margin-left: 8px; font-size: 0.78rem; color: var(--muted); font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .live {
+      margin-left: auto;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(134, 239, 172, 0.26);
+      background: rgba(134, 239, 172, 0.08);
+      color: var(--green);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .live::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+    .term-body {
+      padding: 16px 14px 14px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      line-height: 1.62;
+      overflow-x: auto;
+    }
+    .tl { display: flex; white-space: pre; border-radius: 6px; padding: 0 8px 0 0; }
+    .tl.hl { background: linear-gradient(90deg, rgba(244, 114, 182, 0.13), rgba(244, 114, 182, 0.02)); box-shadow: -2px 0 0 var(--pink); }
+    .ln { flex: none; width: 28px; padding-right: 8px; text-align: right; color: #3f5069; user-select: none; }
+    .c-muted { color: #5d7190; }
+    .c-key { color: var(--accent-2); }
+    .c-str { color: var(--green); }
+    .c-num { color: var(--amber); }
     .c-bool { color: #c4b5fd; }
-    .c-bad { color: #fca5a5; }
-    .c-code { color: #f472b6; }
+    .c-code { color: var(--pink); font-weight: 600; }
+    .cursor {
+      display: inline-block;
+      width: 7px;
+      height: 13px;
+      margin-left: 29px;
+      vertical-align: -2px;
+      background: var(--accent);
+      border-radius: 1px;
+      animation: blink 1.2s steps(1, end) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
     .term-foot {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       padding: 11px 16px;
       border-top: 1px solid rgba(125, 160, 210, 0.12);
-      font-size: 0.78rem;
+      font-size: 0.73rem;
       color: var(--dim);
       font-family: var(--mono);
       flex-wrap: wrap;
     }
-    .term-foot .ok { color: #86efac; }
+    .term-foot .ok { color: var(--green); }
+    .foot-chip {
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+    }
     .issue-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 2px 8px;
       border-radius: 6px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.02em;
       background: rgba(244, 114, 182, 0.12);
@@ -356,116 +521,183 @@
       border: 1px solid rgba(244, 114, 182, 0.28);
     }
 
+    /* Stat band */
+    .stat-band {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 22px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(16, 27, 48, 0.62), rgba(8, 14, 27, 0.62));
+      overflow: hidden;
+    }
+    .stat { padding: 18px 22px; border-left: 1px solid var(--border); min-width: 0; }
+    .stat:first-child { border-left: 0; }
+    .stat strong {
+      display: block;
+      font-size: 1.32rem;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      background: linear-gradient(100deg, var(--text), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .stat span { display: block; margin-top: 3px; font-size: 0.8rem; color: var(--dim); }
+
     /* Sections */
-    section { padding: 74px 0; border-top: 1px solid rgba(125, 160, 210, 0.1); }
-    .section-head { max-width: 640px; margin-bottom: 34px; }
+    section { padding: 84px 0; border-top: 1px solid rgba(125, 160, 210, 0.1); }
+    .section-head { max-width: 660px; margin-bottom: 38px; }
     .kicker {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--accent);
       margin: 0 0 10px;
     }
     h2 {
       margin: 0 0 12px;
-      font-size: clamp(1.6rem, 3vw, 2.15rem);
-      letter-spacing: -0.025em;
-      line-height: 1.15;
+      font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+      letter-spacing: -0.03em;
+      line-height: 1.13;
     }
     .section-head p { margin: 0; color: var(--muted); }
 
     /* Check cards */
-    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     .card {
       position: relative;
-      padding: 24px;
+      padding: 26px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(19, 31, 52, 0.82), rgba(12, 20, 35, 0.82));
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      background: linear-gradient(180deg, rgba(19, 31, 52, 0.78), rgba(9, 16, 30, 0.82));
+      overflow: hidden;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
-    .card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(45, 212, 191, 0.13), transparent 62%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 22px;
+      right: 22px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.65), transparent);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .card:hover { transform: translateY(-4px); border-color: rgba(45, 212, 191, 0.36); box-shadow: 0 24px 50px rgba(0, 0, 0, 0.34); }
+    .card:hover::before, .card:hover::after { opacity: 1; }
+    .card > * { position: relative; }
     .card-icon {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       display: grid;
       place-items: center;
-      border-radius: 10px;
-      background: var(--accent-soft);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(45, 212, 191, 0.2), rgba(45, 212, 191, 0.06));
       color: var(--accent);
-      margin-bottom: 16px;
-      border: 1px solid rgba(45, 212, 191, 0.22);
+      margin-bottom: 18px;
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      box-shadow: 0 8px 24px rgba(45, 212, 191, 0.1);
     }
-    .card-icon svg { width: 20px; height: 20px; }
-    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
-    .card p { margin: 0 0 16px; color: var(--muted); font-size: 0.94rem; }
+    .card:nth-child(2) .card-icon {
+      background: linear-gradient(145deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.05));
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.26);
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.08);
+    }
+    .card:nth-child(3) .card-icon {
+      background: linear-gradient(145deg, rgba(125, 211, 252, 0.18), rgba(125, 211, 252, 0.05));
+      color: var(--accent-2);
+      border-color: rgba(125, 211, 252, 0.26);
+      box-shadow: 0 8px 24px rgba(125, 211, 252, 0.08);
+    }
+    .card-icon svg { width: 21px; height: 21px; }
+    .card h3 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.01em; }
+    .card p { margin: 0 0 18px; color: var(--muted); font-size: 0.94rem; }
     .codes { display: flex; flex-wrap: wrap; gap: 6px; }
     .code-pill {
       font-family: var(--mono);
-      font-size: 0.72rem;
-      padding: 3px 7px;
+      font-size: 0.71rem;
+      padding: 3px 8px;
       border-radius: 6px;
       background: rgba(125, 211, 252, 0.08);
       border: 1px solid rgba(125, 211, 252, 0.2);
       color: #a5e0ff;
       white-space: nowrap;
     }
-    .code-pill.pink { background: rgba(244, 114, 182, 0.08); border-color: rgba(244, 114, 182, 0.22); color: #f9a8d4; }
-    .code-pill.amber { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.22); color: #fcd34d; }
+    .code-pill.pink { background: rgba(244, 114, 182, 0.08); border-color: rgba(244, 114, 182, 0.24); color: #f9a8d4; }
+    .code-pill.amber { background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.24); color: #fcd34d; }
+    .code-pill.mint { background: rgba(45, 212, 191, 0.08); border-color: rgba(45, 212, 191, 0.24); color: #99f6e4; }
 
     /* Install */
-    .install-grid { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 40px; align-items: start; }
+    .install-grid { display: grid; grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr); gap: 44px; align-items: start; }
     .install-grid > *, .flow-grid > *, .split > *, .hero > * { min-width: 0; }
-    .step > div { min-width: 0; }
-    .cmd { min-width: 0; }
-    .tabs { min-width: 0; max-width: 100%; }
-    .tab-panel pre { max-width: 100%; }
-    .steps { counter-reset: step; display: grid; gap: 22px; }
-    .step { display: grid; grid-template-columns: 30px 1fr; gap: 14px; }
+    .steps { counter-reset: step; display: grid; gap: 26px; }
+    .step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 15px; }
     .step::before {
       counter-increment: step;
       content: counter(step);
-      width: 30px; height: 30px;
-      border-radius: 9px;
-      display: grid; place-items: center;
-      background: var(--accent-soft);
-      border: 1px solid rgba(45, 212, 191, 0.3);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(45, 212, 191, 0.2), rgba(45, 212, 191, 0.05));
+      border: 1px solid rgba(45, 212, 191, 0.32);
       color: var(--accent);
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
+      box-shadow: 0 8px 20px rgba(45, 212, 191, 0.08);
     }
-    .step h3 { margin: 3px 0 7px; font-size: 1rem; }
-    .step p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
+    .step > div { min-width: 0; }
+    .step h3 { margin: 4px 0 7px; font-size: 1.02rem; letter-spacing: -0.01em; }
+    .step p { margin: 0 0 11px; color: var(--muted); font-size: 0.92rem; }
     .step p:last-child { margin-bottom: 0; }
     .cmd {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
       background: var(--code);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 8px 8px 8px 13px;
+      margin-bottom: 10px;
     }
     .cmd code {
       flex: 1;
       min-width: 0;
       overflow-x: auto;
       white-space: nowrap;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: #cfe7ff;
       scrollbar-width: none;
     }
     .cmd code::-webkit-scrollbar { display: none; }
     .tabs {
+      min-width: 0;
+      max-width: 100%;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
-      background: rgba(11, 18, 32, 0.7);
+      background: linear-gradient(180deg, rgba(14, 24, 43, 0.86), rgba(7, 12, 24, 0.9));
+      margin-bottom: 10px;
     }
     .tab-bar {
       display: flex;
-      gap: 4px;
+      gap: 5px;
       padding: 8px;
       border-bottom: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.02);
@@ -476,99 +708,194 @@
       background: transparent;
       color: var(--muted);
       font: inherit;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 8px;
       cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
     .tab-btn:hover { color: var(--text); }
     .tab-btn[aria-selected="true"] {
       color: var(--text);
-      background: rgba(45, 212, 191, 0.1);
-      border-color: rgba(45, 212, 191, 0.28);
+      background: linear-gradient(180deg, rgba(45, 212, 191, 0.16), rgba(45, 212, 191, 0.06));
+      border-color: rgba(45, 212, 191, 0.32);
     }
     .tab-panel { position: relative; padding: 16px 18px; display: none; }
     .tab-panel.active { display: block; }
     .tab-panel pre {
       margin: 0;
+      padding-right: 70px;
+      max-width: 100%;
       overflow-x: auto;
       font-size: 0.8rem;
       line-height: 1.65;
       color: #cfe0f5;
     }
     .tab-panel .copy-btn { position: absolute; top: 12px; right: 12px; }
-    .tab-panel pre { padding-right: 70px; }
-    .tab-note { font-size: 0.8rem; color: var(--dim); margin: 10px 0 0; }
+    .tab-panel pre code { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; }
+    .tab-note { margin: 0; font-size: 0.8rem !important; color: var(--dim) !important; }
+    .ref-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .ref-head span { font-size: 0.8rem; color: var(--muted); }
+    .table-scroll { overflow-x: auto; }
+    .ref-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .ref-table th {
+      text-align: left;
+      padding: 6px 10px 10px 0;
+      color: var(--dim);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+    }
+    .ref-table th:nth-child(2), .ref-table td:nth-child(2) { padding-left: 10px; padding-right: 10px; }
+    .ref-table td { padding: 11px 10px 11px 0; color: var(--muted); border-bottom: 1px solid rgba(125, 160, 210, 0.08); vertical-align: top; }
+    .ref-table td:first-child { white-space: nowrap; }
+    .ref-table td:nth-child(2) { white-space: nowrap; }
+    .ref-table tr:last-child td { border-bottom: 0; }
+    .ref-table code { color: #bfe3ff; }
+    .ref-note { margin: 10px 0 0; font-size: 0.8rem; color: var(--dim); line-height: 1.8; }
+    .ref-note code { color: #bfe3ff; white-space: nowrap; }
 
     /* How it works */
-    .flow-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 40px; align-items: center; }
-    .flow-copy p { color: var(--muted); margin: 0 0 14px; }
-    .flow-copy ul { margin: 0; padding-left: 18px; color: var(--muted); }
-    .flow-copy li { margin-bottom: 7px; }
-    .flow-copy li code { color: #bfe3ff; font-size: 0.86em; }
+    .flow-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 44px; align-items: center; }
+    .flow-copy p { color: var(--muted); margin: 0 0 16px; }
+    .flow-copy ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 11px; }
+    .flow-copy li { position: relative; padding-left: 20px; color: var(--muted); }
+    .flow-copy li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 0.65em;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.14);
+    }
+    .flow-copy li strong { color: var(--text); }
     .diagram {
-      padding: 22px;
+      padding: 26px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(16, 26, 45, 0.7), rgba(8, 13, 24, 0.7));
+      background:
+        radial-gradient(420px circle at 50% 0%, rgba(45, 212, 191, 0.08), transparent 64%),
+        linear-gradient(180deg, rgba(16, 27, 48, 0.78), rgba(7, 12, 24, 0.82));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
     }
     .d-node {
       border: 1px solid var(--border-strong);
-      border-radius: 11px;
-      padding: 12px 14px;
-      background: rgba(10, 17, 31, 0.8);
+      border-radius: 12px;
+      padding: 13px 15px;
+      background: rgba(8, 14, 27, 0.82);
     }
     .d-node strong { display: block; font-size: 0.9rem; }
-    .d-node span { display: block; font-size: 0.78rem; color: var(--dim); font-family: var(--mono); margin-top: 2px; }
-    .d-node.accent { border-color: rgba(45, 212, 191, 0.45); box-shadow: 0 0 30px rgba(45, 212, 191, 0.08); }
+    .d-node span { display: block; font-size: 0.77rem; color: var(--dim); font-family: var(--mono); margin-top: 2px; }
+    .d-node.accent {
+      border-color: rgba(45, 212, 191, 0.44);
+      background: linear-gradient(180deg, rgba(16, 43, 46, 0.6), rgba(8, 20, 24, 0.8));
+      box-shadow: 0 0 36px rgba(45, 212, 191, 0.1);
+    }
+    .d-node.accent strong { color: #b7f7ef; }
     .d-arrow {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 7px 0;
+      gap: 12px;
+      padding: 6px 0;
       color: var(--dim);
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       font-family: var(--mono);
     }
-    .d-arrow::before {
-      content: "";
-      width: 1px;
-      height: 22px;
+    .d-line {
+      position: relative;
+      flex: none;
+      width: 2px;
+      height: 34px;
       margin-left: 22px;
-      background: linear-gradient(180deg, var(--accent), rgba(45, 212, 191, 0.1));
-      order: 0;
+      border-radius: 2px;
+      background: linear-gradient(180deg, rgba(45, 212, 191, 0.85), rgba(45, 212, 191, 0.12));
     }
-    .d-arrow span { order: 1; display: inline-flex; align-items: center; gap: 6px; }
+    .d-line i {
+      position: absolute;
+      left: -2px;
+      top: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #a7f3d0;
+      box-shadow: 0 0 10px var(--accent);
+      animation: travel 2.6s linear infinite;
+    }
+    @keyframes travel {
+      0% { top: -4px; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 32px; opacity: 0; }
+    }
     .d-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
+    /* Guide cards */
+    .guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .guide-card {
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(19, 31, 52, 0.72), rgba(9, 16, 30, 0.78));
+      color: var(--text);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .guide-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(45, 212, 191, 0.38);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.3);
+      text-decoration: none;
+    }
+    .guide-num { font-family: var(--mono); font-size: 0.76rem; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 14px; }
+    .guide-card h3 { margin: 0 0 7px; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .guide-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; flex: 1; }
+    .guide-link { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+
     /* Notes & FAQ */
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: start; }
     .note-list { display: grid; gap: 12px; }
     .note-item {
       display: grid;
-      grid-template-columns: 22px 1fr;
-      gap: 12px;
-      padding: 14px 16px;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 13px;
+      padding: 15px 16px;
       border: 1px solid var(--border);
-      border-radius: 11px;
-      background: rgba(16, 26, 45, 0.45);
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(16, 27, 48, 0.55), rgba(8, 14, 27, 0.55));
+      transition: border-color 0.2s ease;
     }
-    .note-item svg { width: 18px; height: 18px; color: var(--accent); margin-top: 3px; }
+    .note-item:hover { border-color: var(--border-strong); }
+    .note-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(45, 212, 191, 0.22);
+      color: var(--accent);
+    }
+    .note-icon svg { width: 17px; height: 17px; }
     .note-item strong { display: block; font-size: 0.92rem; margin-bottom: 2px; }
     .note-item p { margin: 0; font-size: 0.87rem; color: var(--muted); }
     .faq-list { display: grid; gap: 10px; }
     details {
       border: 1px solid var(--border);
-      border-radius: 11px;
-      background: rgba(16, 26, 45, 0.45);
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(16, 27, 48, 0.55), rgba(8, 14, 27, 0.55));
       overflow: hidden;
+      transition: border-color 0.2s ease;
     }
-    details[open] { border-color: var(--border-strong); }
+    details:hover { border-color: var(--border-strong); }
+    details[open] { border-color: rgba(45, 212, 191, 0.32); }
     summary {
       list-style: none;
       cursor: pointer;
-      padding: 14px 16px;
+      padding: 15px 16px;
       font-weight: 600;
       font-size: 0.93rem;
       display: flex;
@@ -581,38 +908,94 @@
       content: "+";
       color: var(--accent);
       font-family: var(--mono);
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       line-height: 1;
-      transition: transform 0.15s ease;
+      transition: transform 0.18s ease;
     }
     details[open] summary::after { transform: rotate(45deg); }
-    details p { margin: 0; padding: 0 16px 15px; color: var(--muted); font-size: 0.9rem; }
+    details p { margin: 0; padding: 0 16px 16px; color: var(--muted); font-size: 0.9rem; }
+
+    /* Closing CTA */
+    .cta-section { padding: 10px 0 90px; border-top: 0; }
+    .cta {
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      padding: 58px 28px;
+      border-radius: 24px;
+      border: 1px solid rgba(45, 212, 191, 0.26);
+      background:
+        radial-gradient(520px circle at 15% 0%, rgba(45, 212, 191, 0.16), transparent 62%),
+        radial-gradient(480px circle at 88% 100%, rgba(129, 140, 248, 0.15), transparent 62%),
+        linear-gradient(180deg, rgba(16, 30, 49, 0.86), rgba(7, 13, 25, 0.9));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.36);
+    }
+    .cta::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.8), transparent);
+    }
+    .cta h2 { margin-bottom: 10px; font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
+    .cta p { margin: 0 auto; color: var(--muted); max-width: 56ch; }
+    .cta .install-line { margin: 24px auto 18px; text-align: left; }
+    .cta .hero-actions { justify-content: center; margin-top: 0; }
+    .cta-meta { margin: 20px 0 0; font-size: 0.8rem; color: var(--dim); }
 
     footer {
       border-top: 1px solid rgba(125, 160, 210, 0.12);
-      padding: 28px 0 42px;
+      padding: 30px 0 44px;
       color: var(--dim);
-      font-size: 0.87rem;
+      font-size: 0.86rem;
     }
-    .foot-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .foot-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+    .foot-brand { display: grid; gap: 5px; max-width: 340px; }
+    .foot-brand strong { color: var(--text); font-size: 0.95rem; }
+    .foot-links { display: flex; gap: 10px 20px; flex-wrap: wrap; }
+    .foot-links a { color: var(--muted); }
+    .foot-links a:hover { color: var(--text); }
 
     /* Reveal on scroll */
-    .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.55s ease, transform 0.55s ease; }
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
     .reveal.visible { opacity: 1; transform: none; }
+    .cards .card:nth-child(2), .guide-grid .guide-card:nth-child(2) { transition-delay: 0.07s; }
+    .cards .card:nth-child(3), .guide-grid .guide-card:nth-child(3) { transition-delay: 0.14s; }
 
     @media (max-width: 960px) {
-      .hero { grid-template-columns: 1fr; padding-top: 54px; gap: 36px; }
+      .hero { grid-template-columns: 1fr; padding-top: 8px; gap: 42px; }
+      .hero-section { padding-top: 56px; }
       .term { transform: none; }
-      .install-grid, .flow-grid, .split { grid-template-columns: 1fr; gap: 28px; }
-      .cards { grid-template-columns: 1fr; }
+      .install-grid, .flow-grid, .split { grid-template-columns: 1fr; gap: 32px; }
+      .cards, .guide-grid { grid-template-columns: 1fr; }
+      .stat-band { grid-template-columns: 1fr 1fr; }
+      .stat:nth-child(3) { border-left: 0; }
+      .stat:nth-child(n + 3) { border-top: 1px solid var(--border); }
+      .flow-grid .diagram { order: 2; }
     }
     @media (max-width: 680px) {
+      .wrap { width: min(1120px, 100% - 32px); }
+      .nav-links { gap: 14px; }
       .nav-links a:not(.nav-cta) { display: none; }
-      section { padding: 54px 0; }
-      .hero { padding: 42px 0 46px; }
-      .term-body { font-size: 0.72rem; padding: 14px; }
+      section { padding: 58px 0; }
+      .hero-section { padding: 44px 0 40px; }
+      .hero { gap: 34px; }
+      h1 { font-size: clamp(2.3rem, 11vw, 3rem); }
+      .lead { font-size: 1rem; }
+      .float-tag { right: 6px; top: -13px; }
+      .term-body { font-size: 0.66rem; padding: 14px 8px 12px; }
+      .ln { width: 24px; padding-right: 6px; }
+      .term-title { font-size: 0.72rem; }
+      .term-foot { font-size: 0.68rem; padding: 10px 12px; }
+      .stat-band { grid-template-columns: 1fr; }
+      .stat { border-left: 0; }
+      .stat + .stat { border-top: 1px solid var(--border); }
       .d-split { grid-template-columns: 1fr; }
+      .cta { padding: 42px 18px; border-radius: 18px; }
+      .ref-table { font-size: 0.8rem; }
+      .ref-note code { white-space: normal; overflow-wrap: anywhere; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -622,6 +1005,8 @@
   </style>
 </head>
 <body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
   <header class="site">
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="SceneGuard MCP home">
@@ -632,8 +1017,8 @@
         <a href="#checks">Checks</a>
         <a href="#install">Install</a>
         <a href="#how">How it works</a>
-        <a href="#notes">Notes</a>
         <a href="guides/">Guides</a>
+        <a href="#notes">Notes</a>
         <a class="nav-cta" href="https://github.com/ONIONS-X/sceneguard-mcp">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
           GitHub
@@ -643,24 +1028,24 @@
   </header>
 
   <main id="top">
-    <div class="wrap">
-      <section class="hero" style="border-top:0; padding-top:78px;">
+    <section class="hero-section">
+      <div class="wrap hero">
         <div class="hero-copy">
           <div class="eyebrow">Read-only MCP server for Godot 4</div>
-          <h1><span class="grad">Godot 4 MCP Server</span><br>for UI layout and scene debugging.</h1>
-          <p class="lead">Your agent writes the UI. SceneGuard shows it what broke. Run <code>audit_scene</code> in the editor or live game to find layout issues, broken signals, and missing NodePath targets.</p>
+          <h1>Find what broke<br><span class="grad">in your Godot UI.</span></h1>
+          <p class="lead">SceneGuard is an MCP server for Godot 4. Your agent calls one tool, <code>audit_scene</code>, and gets back exact node paths for overflowing controls, dead signal connections, and missing NodePaths, in the editor or the running game.</p>
 
           <div class="install-line">
-            <code><span class="dollar">$</span>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code>
-            <button class="copy-btn" type="button" data-copy="npx -y sceneguard-mcp install-addon &quot;D:/Path/To/YourGame&quot;" aria-label="Copy install command">
+            <code><span class="dollar">$</span>npx -y sceneguard-mcp install-addon "D:/YourGame"</code>
+            <button class="copy-btn" type="button" data-copy="npx -y sceneguard-mcp install-addon &quot;D:/YourGame&quot;" aria-label="Copy install command">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
               <span>Copy</span>
             </button>
           </div>
 
           <div class="hero-actions">
-            <a class="btn primary" href="guides/install.html">Install guide</a>
-            <a class="btn" href="guides/">Read the guides</a>
+            <a class="btn primary" href="#install">Get started</a>
+            <a class="btn" href="guides/install.html">Install guide</a>
             <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub repo</a>
           </div>
 
@@ -672,35 +1057,60 @@
           </div>
         </div>
 
-        <div class="term" role="img" aria-label="Example audit_scene result showing one overflow issue">
-          <div class="term-bar">
-            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-            <span class="term-title">audit_scene({ root: "running" })</span>
-          </div>
-          <div class="term-body">
-<div class="tl"><span class="c-muted">{</span></div>
-<div class="tl"><span class="c-muted">  </span><span class="c-key">"ok"</span><span class="c-muted">: </span><span class="c-bool">true</span><span class="c-muted">,</span></div>
-<div class="tl"><span class="c-muted">  </span><span class="c-key">"root"</span><span class="c-muted">: </span><span class="c-str">"/root/Main"</span><span class="c-muted">,</span></div>
-<div class="tl"><span class="c-muted">  </span><span class="c-key">"source"</span><span class="c-muted">: </span><span class="c-str">"running"</span><span class="c-muted">,</span></div>
-<div class="tl"><span class="c-muted">  </span><span class="c-key">"issues"</span><span class="c-muted">: [</span></div>
-<div class="tl"><span class="c-muted">    {</span></div>
-<div class="tl"><span class="c-muted">      </span><span class="c-key">"code"</span><span class="c-muted">: </span><span class="c-code">"OVERFLOW"</span><span class="c-muted">,</span></div>
-<div class="tl"><span class="c-muted">      </span><span class="c-key">"path"</span><span class="c-muted">: </span><span class="c-str">"UI/HUD/HealthBar/Fill"</span><span class="c-muted">,</span></div>
-<div class="tl"><span class="c-muted">      </span><span class="c-key">"parent"</span><span class="c-muted">: </span><span class="c-str">"UI/HUD/HealthBar"</span><span class="c-muted">,</span></div>
-<div class="tl"><span class="c-muted">      </span><span class="c-key">"overflow"</span><span class="c-muted">: [</span><span class="c-num">0</span><span class="c-muted">, </span><span class="c-num">0</span><span class="c-muted">, </span><span class="c-num">12</span><span class="c-muted">, </span><span class="c-num">0</span><span class="c-muted">],</span></div>
-<div class="tl"><span class="c-muted">      </span><span class="c-key">"clipped"</span><span class="c-muted">: </span><span class="c-bool">true</span></div>
-<div class="tl"><span class="c-muted">    }</span></div>
-<div class="tl"><span class="c-muted">  ],</span></div>
-<div class="tl"><span class="c-muted">  </span><span class="c-key">"stats"</span><span class="c-muted">: { </span><span class="c-key">"scanned"</span><span class="c-muted">: </span><span class="c-num">241</span><span class="c-muted">, </span><span class="c-key">"issues"</span><span class="c-muted">: </span><span class="c-num">1</span><span class="c-muted">, </span><span class="c-key">"truncated"</span><span class="c-muted">: </span><span class="c-bool">false</span><span class="c-muted"> }</span></div>
-<div class="tl"><span class="c-muted">}</span></div>
-          </div>
-          <div class="term-foot">
-            <span class="ok">ok: true</span>
-            <span><span class="issue-chip">OVERFLOW</span> UI/HUD/HealthBar/Fill</span>
+        <div class="hero-visual">
+          <div class="term-wrap">
+            <div class="float-tag" aria-hidden="true">OVERFLOW &middot; +12px</div>
+            <div class="term" role="img" aria-label="Example audit_scene result showing one overflow issue on UI/HUD/HealthBar/Fill">
+              <div class="term-bar">
+                <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+                <span class="term-title">audit_scene({ root: "running" })</span>
+                <span class="live">connected</span>
+              </div>
+              <div class="term-body" aria-hidden="true">
+                <div class="tl"><span class="ln">1</span><span class="c-muted">{</span></div>
+                <div class="tl"><span class="ln">2</span><span class="c-muted">  </span><span class="c-key">"ok"</span><span class="c-muted">: </span><span class="c-bool">true</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">3</span><span class="c-muted">  </span><span class="c-key">"root"</span><span class="c-muted">: </span><span class="c-str">"/root/Main"</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">4</span><span class="c-muted">  </span><span class="c-key">"source"</span><span class="c-muted">: </span><span class="c-str">"running"</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">5</span><span class="c-muted">  </span><span class="c-key">"issues"</span><span class="c-muted">: [</span></div>
+                <div class="tl"><span class="ln">6</span><span class="c-muted">    {</span></div>
+                <div class="tl hl"><span class="ln">7</span><span class="c-muted">      </span><span class="c-key">"code"</span><span class="c-muted">: </span><span class="c-code">"OVERFLOW"</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">8</span><span class="c-muted">      </span><span class="c-key">"path"</span><span class="c-muted">: </span><span class="c-str">"UI/HUD/HealthBar/Fill"</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">9</span><span class="c-muted">      </span><span class="c-key">"parent"</span><span class="c-muted">: </span><span class="c-str">"UI/HUD/HealthBar"</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">10</span><span class="c-muted">      </span><span class="c-key">"overflow"</span><span class="c-muted">: [</span><span class="c-num">0</span><span class="c-muted">, </span><span class="c-num">0</span><span class="c-muted">, </span><span class="c-num">12</span><span class="c-muted">, </span><span class="c-num">0</span><span class="c-muted">],</span></div>
+                <div class="tl"><span class="ln">11</span><span class="c-muted">      </span><span class="c-key">"clipped"</span><span class="c-muted">: </span><span class="c-bool">true</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">12</span><span class="c-muted">      </span><span class="c-key">"rect"</span><span class="c-muted">: [</span><span class="c-num">24</span><span class="c-muted">, </span><span class="c-num">510</span><span class="c-muted">, </span><span class="c-num">212</span><span class="c-muted">, </span><span class="c-num">18</span><span class="c-muted">],</span></div>
+                <div class="tl"><span class="ln">13</span><span class="c-muted">      </span><span class="c-key">"parent_rect"</span><span class="c-muted">: [</span><span class="c-num">24</span><span class="c-muted">, </span><span class="c-num">510</span><span class="c-muted">, </span><span class="c-num">200</span><span class="c-muted">, </span><span class="c-num">18</span><span class="c-muted">]</span></div>
+                <div class="tl"><span class="ln">14</span><span class="c-muted">    }</span></div>
+                <div class="tl"><span class="ln">15</span><span class="c-muted">  ],</span></div>
+                <div class="tl"><span class="ln">16</span><span class="c-muted">  </span><span class="c-key">"stats"</span><span class="c-muted">: {</span></div>
+                <div class="tl"><span class="ln">17</span><span class="c-muted">    </span><span class="c-key">"scanned"</span><span class="c-muted">: </span><span class="c-num">241</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">18</span><span class="c-muted">    </span><span class="c-key">"issues"</span><span class="c-muted">: </span><span class="c-num">1</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">19</span><span class="c-muted">    </span><span class="c-key">"truncated"</span><span class="c-muted">: </span><span class="c-bool">false</span><span class="c-muted">,</span></div>
+                <div class="tl"><span class="ln">20</span><span class="c-muted">    </span><span class="c-key">"checks"</span><span class="c-muted">: [</span><span class="c-str">"layout"</span><span class="c-muted">, </span><span class="c-str">"signals"</span><span class="c-muted">, </span><span class="c-str">"paths"</span><span class="c-muted">]</span></div>
+                <div class="tl"><span class="ln">21</span><span class="c-muted">  }</span></div>
+                <div class="tl"><span class="ln">22</span><span class="c-muted">}</span></div>
+                <div class="tl"><span class="ln"></span><span class="cursor"></span></div>
+              </div>
+              <div class="term-foot">
+                <span class="ok">ok: true</span>
+                <span class="foot-chip">241 nodes</span>
+                <span class="foot-chip">1 issue</span>
+                <span><span class="issue-chip">OVERFLOW</span> UI/HUD/HealthBar/Fill</span>
+              </div>
+            </div>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+
+      <div class="wrap">
+        <div class="stat-band reveal">
+          <div class="stat"><strong>1 tool</strong><span><code>audit_scene</code>, read-only</span></div>
+          <div class="stat"><strong>7 checks</strong><span>layout, signals, node paths</span></div>
+          <div class="stat"><strong>0 edits</strong><span>no scene or file writes</span></div>
+          <div class="stat"><strong>127.0.0.1</strong><span>local bridge, no telemetry</span></div>
+        </div>
+      </div>
+    </section>
 
     <section id="checks">
       <div class="wrap">
@@ -719,7 +1129,7 @@
             <div class="codes">
               <span class="code-pill">OVERFLOW</span>
               <span class="code-pill pink">OVERLAP</span>
-              <span class="code-pill">OFFSCREEN</span>
+              <span class="code-pill mint">OFFSCREEN</span>
               <span class="code-pill amber">NEG_SIZE</span>
             </div>
           </article>
@@ -743,7 +1153,7 @@
             <h3>NodePaths</h3>
             <p>Checks exported and script NodePath variables for missing nodes. Built-in engine properties are not checked.</p>
             <div class="codes">
-              <span class="code-pill">BAD_NODE_PATH</span>
+              <span class="code-pill mint">BAD_NODE_PATH</span>
             </div>
           </article>
         </div>
@@ -765,8 +1175,8 @@
                 <h3>Add the addon to your project</h3>
                 <p>The installer copies <code>addons/sceneguard/</code>, enables the editor plugin, and adds the <code>SceneGuardRuntime</code> autoload. It leaves other <code>project.godot</code> settings alone. You can run it again safely.</p>
                 <div class="cmd">
-                  <code>npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"</code>
-                  <button class="copy-btn" type="button" data-copy='npx -y sceneguard-mcp install-addon "D:/Path/To/YourGame"' aria-label="Copy addon install command">
+                  <code>npx -y sceneguard-mcp install-addon "D:/YourGame"</code>
+                  <button class="copy-btn" type="button" data-copy='npx -y sceneguard-mcp install-addon "D:/YourGame"' aria-label="Copy addon install command">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
                     <span>Copy</span>
                   </button>
@@ -844,47 +1254,52 @@
 
           <div class="reveal">
             <div class="tabs">
-              <div class="tab-bar" style="cursor: default;">
-                <span style="font-size:0.83rem; color: var(--muted); padding: 6px 4px;">Reference: <code style="color:#bfe3ff;">audit_scene</code></span>
+              <div class="tab-bar">
+                <div class="ref-head" style="width:100%;">
+                  <span>Reference: <code>audit_scene</code></span>
+                  <span>read-only</span>
+                </div>
               </div>
-              <div style="padding: 16px 18px;">
-                <table style="width:100%; border-collapse: collapse; font-size: 0.85rem;">
-                  <thead>
-                    <tr>
-                      <th style="text-align:left; padding: 6px 8px 10px 0; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border);">Field</th>
-                      <th style="text-align:left; padding: 6px 8px 10px; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border);">Default</th>
-                      <th style="text-align:left; padding: 6px 0 10px 8px; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border);">Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody style="color: var(--muted);">
-                    <tr>
-                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">root</code></td>
-                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">"scene"</code></td>
-                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">"scene"</code> = scene open in the editor, <code style="color:#bfe3ff;">"running"</code> = current scene in the running game, anything else = node path</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">checks</code></td>
-                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">all three</td>
-                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">layout</code>, <code style="color:#bfe3ff;">signals</code>, <code style="color:#bfe3ff;">paths</code></td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">depth</code></td>
-                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">16</td>
-                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">0 to 64; 0 scans only the root</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 10px 8px 10px 0; border-bottom: 1px solid rgba(125,160,210,0.08);"><code style="color:#bfe3ff;">max_issues</code></td>
-                      <td style="padding: 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">100</td>
-                      <td style="padding: 10px 0 10px 8px; border-bottom: 1px solid rgba(125,160,210,0.08);">1 to 500; results are sorted and cut off at this count</td>
-                    </tr>
-                    <tr>
-                      <td style="padding: 10px 8px 10px 0;"><code style="color:#bfe3ff;">project</code></td>
-                      <td style="padding: 10px 8px 10px 0;">none</td>
-                      <td style="padding: 10px 0 10px 8px;">filter by project name when several editors or games are connected</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p style="margin: 14px 0 0; font-size: 0.82rem; color: var(--dim);">Error codes: <code style="color:#bfe3ff;">NO_CONNECTION</code>, <code style="color:#bfe3ff;">MULTIPLE_CONNECTIONS</code>, <code style="color:#bfe3ff;">NO_SCENE</code>, <code style="color:#bfe3ff;">BAD_ROOT</code>, <code style="color:#bfe3ff;">TIMEOUT</code>, <code style="color:#bfe3ff;">BAD_RESPONSE</code>, <code style="color:#bfe3ff;">INTERNAL</code>.</p>
+              <div style="padding: 14px 18px 16px;">
+                <div class="table-scroll">
+                  <table class="ref-table">
+                    <thead>
+                      <tr>
+                        <th>Field</th>
+                        <th>Default</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>root</code></td>
+                        <td><code>"scene"</code></td>
+                        <td><code>"scene"</code> = scene open in the editor, <code>"running"</code> = current scene in the running game, anything else = node path</td>
+                      </tr>
+                      <tr>
+                        <td><code>checks</code></td>
+                        <td>all three</td>
+                        <td><code>layout</code>, <code>signals</code>, <code>paths</code></td>
+                      </tr>
+                      <tr>
+                        <td><code>depth</code></td>
+                        <td>16</td>
+                        <td>0 to 64; 0 scans only the root</td>
+                      </tr>
+                      <tr>
+                        <td><code>max_issues</code></td>
+                        <td>100</td>
+                        <td>1 to 500; results are sorted and cut off at this count</td>
+                      </tr>
+                      <tr>
+                        <td><code>project</code></td>
+                        <td>none</td>
+                        <td>filter by project name when several editors or games are connected</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="ref-note">Error codes: <code>NO_CONNECTION</code>, <code>MULTIPLE_CONNECTIONS</code>, <code>NO_SCENE</code>, <code>BAD_ROOT</code>, <code>TIMEOUT</code>, <code>BAD_RESPONSE</code>, <code>INTERNAL</code>.</p>
               </div>
             </div>
           </div>
@@ -914,14 +1329,14 @@
           <div class="diagram reveal" aria-label="Architecture diagram">
             <div class="d-node">
               <strong>MCP client</strong>
-              <span>OpenCode · Claude · Cursor · VS Code</span>
+              <span>OpenCode &middot; Claude &middot; Cursor &middot; VS Code</span>
             </div>
-            <div class="d-arrow"><span>stdio JSON-RPC · audit_scene</span></div>
+            <div class="d-arrow"><span class="d-line"><i></i></span><span>stdio JSON-RPC &middot; audit_scene</span></div>
             <div class="d-node accent">
               <strong>sceneguard-mcp (Node.js)</strong>
               <span>tool handler + WebSocket server on 127.0.0.1:6550</span>
             </div>
-            <div class="d-arrow"><span>hello · audit request · audit result</span></div>
+            <div class="d-arrow"><span class="d-line"><i></i></span><span>hello &middot; audit request &middot; audit result</span></div>
             <div class="d-split">
               <div class="d-node">
                 <strong>Editor plugin</strong>
@@ -937,6 +1352,36 @@
       </div>
     </section>
 
+    <section id="guides">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Guides</p>
+          <h2>Learn the workflow.</h2>
+          <p>Short guides for installing SceneGuard, reading audit results, and running a tight edit and recheck loop.</p>
+        </div>
+        <div class="guide-grid">
+          <a class="guide-card reveal" href="guides/install.html">
+            <span class="guide-num">01</span>
+            <h3>Install SceneGuard MCP</h3>
+            <p>Add the Godot addon, connect an MCP client, and run your first check.</p>
+            <span class="guide-link">Read guide &rarr;</span>
+          </a>
+          <a class="guide-card reveal" href="guides/layout-auditing.html">
+            <span class="guide-num">02</span>
+            <h3>Read a Godot UI audit</h3>
+            <p>Understand overflow, overlap, offscreen, and size findings, including how to suppress intentional overlaps.</p>
+            <span class="guide-link">Read guide &rarr;</span>
+          </a>
+          <a class="guide-card reveal" href="guides/agent-workflow.html">
+            <span class="guide-num">03</span>
+            <h3>Use SceneGuard in an AI loop</h3>
+            <p>A repeatable edit, audit, fix, and re-audit workflow, with the tool's limits made clear.</p>
+            <span class="guide-link">Read guide &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <section id="notes">
       <div class="wrap">
         <div class="section-head reveal">
@@ -946,35 +1391,35 @@
         <div class="split">
           <div class="note-list reveal">
             <div class="note-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></span>
               <div>
                 <strong>It needs Godot running</strong>
                 <p>If neither the editor plugin nor the game is connected, <code>audit_scene</code> returns <code>NO_CONNECTION</code>. There is no offline parser.</p>
               </div>
             </div>
             <div class="note-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></span>
               <div>
                 <strong>Runtime UI only shows up at runtime</strong>
                 <p>Controls created by GDScript appear only while the game runs. Use <code>root: "running"</code> to check them.</p>
               </div>
             </div>
             <div class="note-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
               <div>
                 <strong>Overlap is a heuristic</strong>
                 <p>A button over a decorative image may be flagged. Add the control to the <code>sceneguard_ignore_overlap</code> group in Godot to skip it. Each audit checks up to 100,000 sibling pairs; larger scans report <code>truncated: true</code>.</p>
               </div>
             </div>
             <div class="note-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg>
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg></span>
               <div>
                 <strong>Everything stays local</strong>
                 <p>SceneGuard has no account or telemetry. Its only network connection is the local WebSocket between the server and Godot.</p>
               </div>
             </div>
             <div class="note-item">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
               <div>
                 <strong>SceneGuard checks structure</strong>
                 <p>It does not review visual design or test multiple resolutions. It also does not check gameplay logic, animations, rendering, or performance.</p>
@@ -1003,17 +1448,42 @@
         </div>
       </div>
     </section>
+
+    <section class="cta-section">
+      <div class="wrap">
+        <div class="cta reveal">
+          <h2>Try it on your current scene.</h2>
+          <p>Install the addon, add the server to your MCP client, and run <code>audit_scene</code>. It takes about two minutes.</p>
+          <div class="install-line">
+            <code><span class="dollar">$</span>npx -y sceneguard-mcp install-addon "D:/YourGame"</code>
+            <button class="copy-btn" type="button" data-copy="npx -y sceneguard-mcp install-addon &quot;D:/YourGame&quot;" aria-label="Copy install command">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+          <div class="hero-actions">
+            <a class="btn primary" href="guides/install.html">Read the install guide</a>
+            <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">Star on GitHub</a>
+          </div>
+          <p class="cta-meta">Godot 4.x &middot; Node 20+ &middot; MIT &middot; Works with OpenCode, Claude, Cursor, and VS Code</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
     <div class="wrap foot-row">
-      <span>MIT licensed. Built by ONIONS-X.</span>
+      <div class="foot-brand">
+        <strong>SceneGuard MCP</strong>
+        <span>Read-only UI checks for Godot 4. MIT licensed, built by ONIONS-X.</span>
+      </div>
       <div class="foot-links">
         <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
         <a href="https://github.com/ONIONS-X/sceneguard-mcp/issues">Issues</a>
         <a href="https://www.npmjs.com/package/sceneguard-mcp">npm</a>
         <a href="https://glama.ai/mcp/servers/ONIONS-X/sceneguard-mcp">Glama</a>
         <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ONIONS-X%2Fsceneguard">MCP Registry</a>
+        <a href="guides/">Guides</a>
         <a href="llms.txt">llms.txt</a>
       </div>
     </div>
@@ -1021,6 +1491,18 @@
 
   <script>
     (function () {
+      // Scroll progress bar
+      var progress = document.getElementById("progress");
+      function updateProgress() {
+        var doc = document.documentElement;
+        var max = doc.scrollHeight - window.innerHeight;
+        var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        if (progress) progress.style.transform = "scaleX(" + ratio + ")";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      window.addEventListener("resize", updateProgress);
+      updateProgress();
+
       // Copy buttons
       function copyText(text) {
         if (navigator.clipboard && window.isSecureContext) {
@@ -1079,6 +1561,7 @@
         tabs.forEach(function (t) {
           var selected = t === tab;
           t.setAttribute("aria-selected", selected ? "true" : "false");
+          t.setAttribute("tabindex", selected ? "0" : "-1");
           var panel = document.getElementById(t.getAttribute("aria-controls"));
           if (panel) panel.classList.toggle("active", selected);
         });
@@ -1092,6 +1575,15 @@
           var next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
           next.focus();
           selectTab(next);
+        });
+      });
+
+      // Spotlight hover on cards
+      document.querySelectorAll(".card, .guide-card").forEach(function (card) {
+        card.addEventListener("pointermove", function (event) {
+          var rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", (event.clientX - rect.left) + "px");
+          card.style.setProperty("--my", (event.clientY - rect.top) + "px");
         });
       });
 
