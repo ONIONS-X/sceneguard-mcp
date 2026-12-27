@@ -4,21 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Agent Workflow for SceneGuard MCP</title>
-  <meta name="description" content="A practical edit-audit-fix workflow for using SceneGuard MCP with an AI coding agent and Godot 4.">
+  <meta name="description" content="A simple edit, audit, fix loop for using SceneGuard MCP with an AI coding agent and Godot 4.">
   <meta name="author" content="ONIONS-X">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#050a14">
   <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/guides/agent-workflow.html">
   <link rel="icon" type="image/png" href="../icon.png">
   <meta property="og:type" content="article">
   <meta property="og:title" content="AI Agent Workflow for SceneGuard MCP">
-  <meta property="og:description" content="A practical edit-audit-fix workflow for using SceneGuard MCP with an AI coding agent and Godot 4.">
+  <meta property="og:description" content="A simple edit, audit, fix loop for using SceneGuard MCP with an AI coding agent and Godot 4.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/guides/agent-workflow.html">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <link rel="stylesheet" href="guides.css">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
   <header class="site-header">
     <div class="wrap nav">
       <a class="brand" href="../" aria-label="SceneGuard MCP home">
@@ -28,7 +31,10 @@
       <nav class="nav-links" aria-label="Main">
         <a href="../">Home</a>
         <a href="index.html" aria-current="page">Guides</a>
-        <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
+        <a class="nav-cta" href="https://github.com/ONIONS-X/sceneguard-mcp">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
       </nav>
     </div>
   </header>
@@ -43,75 +49,127 @@
         <span>AI workflow</span>
       </nav>
 
-      <p class="eyebrow">AI-assisted debugging</p>
-      <h1>A useful <span class="grad">edit, audit, fix</span> loop</h1>
-      <p class="lead">SceneGuard gives an agent structured findings from the live Godot scene. The agent still needs to make a code change, and you should review that change in the editor.</p>
-
-      <article>
-        <ol class="steps">
-          <li>
-            <div>
-              <h2>Keep the right Godot target open</h2>
-              <p>Use <code>root: "scene"</code> for the scene open in the editor. Use <code>root: "running"</code> for the current game scene, especially when scripts create UI at runtime. SceneGuard needs the editor plugin or runtime autoload connected; it does not read <code>.tscn</code> files offline.</p>
+      <div class="guide-layout">
+        <div class="guide-main">
+          <header class="guide-hero">
+            <div class="eyebrow">Agent workflow</div>
+            <h1>A simple <span class="grad">audit and fix loop</span></h1>
+            <p class="lead">SceneGuard gives your AI agent a concrete list of problems. It does not fix anything by itself. This loop keeps each change small, so you can check the result and undo it if you need to.</p>
+            <div class="guide-meta">
+              <span class="chip">3 steps</span>
+              <span class="chip">Any MCP client</span>
+              <span class="chip">About 2 minutes</span>
             </div>
-          </li>
+          </header>
 
-          <li>
-            <div>
-              <h2>Ask for a focused audit</h2>
-              <div class="snippet">
-                <pre><code>Run audit_scene on root "running" with layout, signals, and paths checks. Group findings by code. Explain which ones look actionable and ask before changing anything ambiguous.</code></pre>
-                <button class="copy-btn" type="button" aria-label="Copy focused audit prompt">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-                  <span>Copy</span>
-                </button>
-              </div>
-              <p>Use <code>depth</code> to narrow a large tree and <code>max_issues</code> to cap the result. If multiple projects are open, pass the <code>project</code> name returned by the connection error.</p>
-            </div>
-          </li>
+          <article>
+            <ol class="steps">
+              <li class="reveal">
+                <div>
+                  <h2 id="pick-target">Point the agent at the right target</h2>
+                  <p>SceneGuard can look at the scene open in the editor or at the game while it runs. Pick the one that matches your problem.</p>
+                  <div class="pick">
+                    <div class="pick-card">
+                      <code class="pick-key">root: "scene"</code>
+                      <strong>The open editor scene</strong>
+                      <p>Use it for saved nodes, anchors, and signal connections. The editor cannot see UI that scripts have not created yet.</p>
+                    </div>
+                    <div class="pick-card">
+                      <code class="pick-key">root: "running"</code>
+                      <strong>The live game</strong>
+                      <p>Use it when GDScript builds your UI at runtime, like score counters, item lists, or popups spawned from code.</p>
+                    </div>
+                  </div>
+                  <p>Either way, Godot has to be connected through the editor plugin or the <code>SceneGuardRuntime</code> autoload. SceneGuard does not read <code>.tscn</code> files offline.</p>
+                </div>
+              </li>
 
-          <li>
-            <div>
-              <h2>Fix a small batch, then recheck</h2>
-              <p>Give the agent the exact node path and finding details. Ask it to change the smallest relevant scene or script, explain the edit, and run the same audit again. Review the changed files and confirm the UI in Godot.</p>
-              <div class="callout">
-                <p><strong>An empty issue list is not a full QA pass.</strong> It only means these checks found nothing in that audit.</p>
-              </div>
-            </div>
-          </li>
-        </ol>
+              <li class="reveal">
+                <div>
+                  <h2 id="ask">Ask for one focused audit</h2>
+                  <p>Tell the agent what to check and what to do with the results. A prompt like this works well:</p>
+                  <div class="snippet" data-label="Prompt">
+                    <pre><code>Run audit_scene on root "running" with the layout, signals, and paths checks. Group the issues by code and tell me which ones look like real bugs before changing anything.</code></pre>
+                    <button class="copy-btn" type="button" aria-label="Copy focused audit prompt">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <p>If the scene is huge, lower <code>depth</code> (default 16) to skip deep branches, or lower <code>max_issues</code> (default 100) to keep the list short. If two Godot projects are connected, add <code>project: "YourGame"</code> with the name from the error.</p>
+                </div>
+              </li>
 
-        <h2>What SceneGuard can and cannot tell you</h2>
-        <ul class="code-list">
-          <li>
-            <code class="tag">Checks</code>
-            <p>UI bounds and sibling overlaps, signal targets and methods, and script-level NodePath properties.</p>
-          </li>
-          <li>
-            <code class="tag amber">Does not check</code>
-            <p>Game logic, animations, performance, rendering artifacts, typography, or visual quality. It does not take screenshots.</p>
-          </li>
-        </ul>
-        <p>Its MCP server exposes one read-only audit tool and listens on localhost; the Godot addon runs inside the project being audited.</p>
-        <p>For source-level test details, see the <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/tests/godot/sceneguard_core_test.gd">Godot core integration test</a> and the <a href="https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml">CI workflow</a>.</p>
-      </article>
+              <li class="reveal">
+                <div>
+                  <h2 id="fix">Fix a small batch, then audit again</h2>
+                  <p>Hand the agent the exact node path and what the report said. Ask for the smallest change that fixes it, then run the same audit again.</p>
+                  <div class="snippet" data-label="Follow-up prompt">
+                    <pre><code>Fix only the OVERFLOW on UI/HUD/HealthBar/Fill. Keep the edit small, explain what changed, and run audit_scene again with root "running".</code></pre>
+                    <button class="copy-btn" type="button" aria-label="Copy follow-up fix prompt">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <ul class="plain">
+                    <li>Read the diff yourself before you trust it.</li>
+                    <li>Look at the changed nodes in Godot, not just the JSON.</li>
+                    <li>Run the same <code>audit_scene</code> call and compare the issue count.</li>
+                  </ul>
+                  <div class="callout">
+                    <p><strong>An empty issue list is not a full QA pass.</strong> It only means these checks found nothing in that audit, on that scene, at that window size.</p>
+                  </div>
+                </div>
+              </li>
+            </ol>
 
-      <nav class="pager" aria-label="Guide pages">
-        <a href="layout-auditing.html">
-          <span class="label">Previous</span>
-          <span class="title">&larr; Read a Godot UI audit</span>
-        </a>
-        <a class="next" href="index.html">
-          <span class="label">Next</span>
-          <span class="title">All SceneGuard guides &rarr;</span>
-        </a>
-      </nav>
+            <h2 id="scope">What it checks, and what it leaves to you</h2>
+            <ul class="code-list">
+              <li class="reveal">
+                <code class="tag green">Checks</code>
+                <p>Control bounds and sibling overlaps, signal targets and methods, and script-level NodePath properties.</p>
+                <p class="hint"><strong>Run all three:</strong> layout, signals, and paths. Or pass fewer checks when you only care about one.</p>
+              </li>
+              <li class="reveal">
+                <code class="tag amber">Leaves to you</code>
+                <p>Game logic, animation, performance, rendering, typography, color, and how the result actually looks. It never takes screenshots.</p>
+                <p class="hint"><strong>Keep a human in the loop:</strong> treat the audit as a fast first pass, then look at the scene in Godot.</p>
+              </li>
+            </ul>
+            <p>Under the hood, SceneGuard is one read-only MCP tool on localhost plus a small addon inside your project. There are no tools for editing scenes, reading files, running commands, or taking screenshots. If you want the details, the <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/tests/godot/sceneguard_core_test.gd">Godot core integration test</a> and the <a href="https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml">CI workflow</a> are both public.</p>
+          </article>
+
+          <nav class="pager" aria-label="Guide pages">
+            <a href="layout-auditing.html">
+              <span class="label">Previous</span>
+              <span class="title">&larr; Read a Godot UI audit</span>
+            </a>
+            <a class="next" href="index.html">
+              <span class="label">Next</span>
+              <span class="title">All SceneGuard guides &rarr;</span>
+            </a>
+          </nav>
+        </div>
+
+        <aside class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <nav>
+            <a href="#pick-target">1. Pick the target</a>
+            <a href="#ask">2. Ask for an audit</a>
+            <a href="#fix">3. Fix and re-audit</a>
+            <a href="#scope">Checks and limits</a>
+          </nav>
+          <p class="toc-ref">Need every parameter and error code? <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/README.md">Full reference on GitHub</a></p>
+        </aside>
+      </div>
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap foot-row">
-      <span>MIT licensed. Built by ONIONS-X.</span>
+      <div class="foot-brand">
+        <strong>SceneGuard MCP</strong>
+        <span>Read-only UI checks for Godot 4. MIT licensed, built by ONIONS-X.</span>
+      </div>
       <div class="foot-links">
         <a href="../">Home</a>
         <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/README.md">Full reference</a>

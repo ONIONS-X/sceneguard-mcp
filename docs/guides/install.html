@@ -4,21 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Install SceneGuard MCP | Godot 4</title>
-  <meta name="description" content="Install the SceneGuard Godot addon and connect it to Claude, Cursor, OpenCode, VS Code, or another MCP client.">
+  <meta name="description" content="Install the SceneGuard addon in your Godot 4 project and connect the MCP server to Claude, Cursor, OpenCode, VS Code, or another MCP client.">
   <meta name="author" content="ONIONS-X">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#050a14">
   <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/guides/install.html">
   <link rel="icon" type="image/png" href="../icon.png">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Install SceneGuard MCP | Godot 4">
-  <meta property="og:description" content="Install the SceneGuard Godot addon and connect it to Claude, Cursor, OpenCode, VS Code, or another MCP client.">
+  <meta property="og:description" content="Install the SceneGuard addon in your Godot 4 project and connect the MCP server to Claude, Cursor, OpenCode, VS Code, or another MCP client.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/guides/install.html">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <link rel="stylesheet" href="guides.css">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
   <header class="site-header">
     <div class="wrap nav">
       <a class="brand" href="../" aria-label="SceneGuard MCP home">
@@ -28,7 +31,10 @@
       <nav class="nav-links" aria-label="Main">
         <a href="../">Home</a>
         <a href="index.html" aria-current="page">Guides</a>
-        <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
+        <a class="nav-cta" href="https://github.com/ONIONS-X/sceneguard-mcp">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
       </nav>
     </div>
   </header>
@@ -43,93 +49,204 @@
         <span>Install</span>
       </nav>
 
-      <p class="eyebrow">Setup</p>
-      <h1>Install <span class="grad">SceneGuard MCP</span></h1>
-      <p class="lead">SceneGuard has two parts: a Godot addon that inspects the scene, and a small Node.js MCP server that passes requests between Godot and your AI client.</p>
-
-      <article>
-        <h2>Requirements</h2>
-        <ul>
-          <li>Godot 4.x (tested with Godot 4.8)</li>
-          <li>Node.js 20 or newer</li>
-          <li>An MCP client that can launch a local stdio server</li>
-        </ul>
-
-        <ol class="steps">
-          <li>
-            <div>
-              <h2>Add the addon to your Godot project</h2>
-              <p>Run this from any folder and replace the path with your project folder:</p>
-              <div class="snippet">
-                <pre><code>npx -y sceneguard-mcp install-addon "D:/YourGame"</code></pre>
-                <button class="copy-btn" type="button" aria-label="Copy addon install command">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-                  <span>Copy</span>
-                </button>
-              </div>
-              <p>The installer copies <code>addons/sceneguard/</code>, enables the editor plugin, and adds the runtime autoload in <code>project.godot</code>. Review those project settings before opening the project if you prefer to configure them by hand.</p>
-              <h3>Install by hand instead</h3>
-              <p>Download the <a href="https://github.com/ONIONS-X/sceneguard-mcp/releases/latest">latest GitHub release</a> and unpack the addon ZIP. Enable SceneGuard under <strong>Project &rarr; Project Settings &rarr; Plugins</strong>. For live-game checks, add <code>res://addons/sceneguard/runtime_bridge.gd</code> as an autoload named <code>SceneGuardRuntime</code>.</p>
+      <div class="guide-layout">
+        <div class="guide-main">
+          <header class="guide-hero">
+            <div class="eyebrow">Setup guide</div>
+            <h1>Install <span class="grad">SceneGuard MCP</span></h1>
+            <p class="lead">SceneGuard is two small pieces: an addon that lives inside your Godot project, and a tiny MCP server your AI client talks to. Here is how to connect them. It takes about two minutes.</p>
+            <div class="guide-meta">
+              <span class="chip">3 steps</span>
+              <span class="chip">About 2 minutes</span>
+              <span class="chip">Godot 4.x</span>
+              <span class="chip">Node 20+</span>
             </div>
-          </li>
+          </header>
 
-          <li>
-            <div>
-              <h2>Add the MCP server to your client</h2>
-              <p>For Claude Desktop or Cursor, add this to the client's MCP configuration:</p>
-              <div class="snippet">
-                <pre><code>{
-  "mcpServers": {
-    "sceneguard": {
-      "command": "npx",
-      "args": ["-y", "sceneguard-mcp"]
-    }
-  }
-}</code></pre>
-                <button class="copy-btn" type="button" aria-label="Copy MCP client configuration">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-                  <span>Copy</span>
-                </button>
-              </div>
-              <p>OpenCode and VS Code use slightly different config shapes. See the <a href="https://github.com/ONIONS-X/sceneguard-mcp#install">README examples</a> for those clients.</p>
-            </div>
-          </li>
+          <article>
+            <h2 id="how-it-fits">How the pieces fit</h2>
+            <p>Your AI client never talks to Godot directly. It asks SceneGuard, and SceneGuard asks Godot for the current scene.</p>
 
-          <li>
-            <div>
-              <h2>Run a check</h2>
-              <p>Open a scene in Godot, then ask your client to run <code>audit_scene</code> with <code>root: "scene"</code>. To inspect UI created by scripts, run the game and use <code>root: "running"</code>.</p>
-              <div class="snippet">
-                <pre><code>Audit the running game with audit_scene. Group issues by code and suggest a fix for each.</code></pre>
-                <button class="copy-btn" type="button" aria-label="Copy example audit prompt">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-                  <span>Copy</span>
-                </button>
+            <div class="flow reveal" role="img" aria-label="Your AI client talks to the sceneguard-mcp server over stdio. The server connects over a local WebSocket to the SceneGuard addon inside your Godot project.">
+              <div class="flow-node">
+                <span class="flow-tag">Client</span>
+                <strong>Your AI client</strong>
+                <span>Claude, Cursor, OpenCode, VS Code</span>
               </div>
-              <div class="callout warn">
-                <p><strong>Seeing <code>NO_CONNECTION</code>?</strong> Confirm the editor plugin or runtime autoload is active and that the MCP server is running. SceneGuard listens on <code>127.0.0.1:6550</code> by default.</p>
+              <div class="flow-link" aria-hidden="true"><b></b><span>MCP <br>stdio</span></div>
+              <div class="flow-node accent">
+                <span class="flow-tag">Server</span>
+                <strong>sceneguard-mcp</strong>
+                <span>Small Node.js process on your machine</span>
+              </div>
+              <div class="flow-link" aria-hidden="true"><b></b><span>localhost:6550 <br>WebSocket</span></div>
+              <div class="flow-node">
+                <span class="flow-tag">Godot</span>
+                <strong>SceneGuard addon</strong>
+                <span>Editor plugin or running game</span>
               </div>
             </div>
-          </li>
-        </ol>
-      </article>
+            <p>The addon connects out to the server on <code>127.0.0.1:6550</code>, so Godot does not open any ports. Everything stays on your machine.</p>
 
-      <nav class="pager" aria-label="Guide pages">
-        <a href="index.html">
-          <span class="label">Previous</span>
-          <span class="title">&larr; All guides</span>
-        </a>
-        <a class="next" href="layout-auditing.html">
-          <span class="label">Next</span>
-          <span class="title">Read a Godot UI audit &rarr;</span>
-        </a>
-      </nav>
+            <h2 id="requirements">What you need</h2>
+            <ul class="req-list">
+              <li>Godot 4.x (tested on 4.8)</li>
+              <li>Node.js 20 or newer</li>
+              <li>An MCP client that can run a local stdio server</li>
+            </ul>
+
+            <ol class="steps">
+              <li class="reveal">
+                <div>
+                  <h2 id="add-addon">Add the addon to your Godot project</h2>
+                  <p>Run this from anywhere. Swap <code>D:/YourGame</code> for your project folder.</p>
+                  <div class="snippet" data-label="Terminal">
+                    <pre><code>npx -y sceneguard-mcp install-addon "D:/YourGame"</code></pre>
+                    <button class="copy-btn" type="button" aria-label="Copy addon install command">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <p>The installer copies <code>addons/sceneguard/</code>, turns on the editor plugin, and registers the <code>SceneGuardRuntime</code> autoload. It leaves the rest of <code>project.godot</code> alone, and it is safe to run again.</p>
+                  <details class="howto">
+                    <summary>Prefer to install by hand?</summary>
+                    <div class="howto-body">
+                      <p>Grab the addon ZIP from the <a href="https://github.com/ONIONS-X/sceneguard-mcp/releases/latest">latest GitHub release</a> and unpack it into your project so you end up with <code>addons/sceneguard/</code>.</p>
+                      <p>For editor audits, open <strong>Project &rarr; Project Settings &rarr; Plugins</strong> and turn on <strong>SceneGuard</strong>. For running-game audits, add <code>res://addons/sceneguard/runtime_bridge.gd</code> as an autoload named <code>SceneGuardRuntime</code>. You can enable one or both.</p>
+                    </div>
+                  </details>
+                </div>
+              </li>
+
+              <li class="reveal">
+                <div>
+                  <h2 id="connect-client">Connect your AI client</h2>
+                  <p>Pick your client, add the config to the file shown, and restart the client. SceneGuard runs through <code>npx</code>, so there is nothing to install globally.</p>
+                  <div class="tabs">
+                    <div class="tab-bar" role="tablist" aria-label="MCP client configuration">
+                      <button class="tab-btn" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="true" type="button">Claude / Cursor</button>
+                      <button class="tab-btn" role="tab" id="tab-opencode" aria-controls="panel-opencode" aria-selected="false" tabindex="-1" type="button">OpenCode</button>
+                      <button class="tab-btn" role="tab" id="tab-vscode" aria-controls="panel-vscode" aria-selected="false" tabindex="-1" type="button">VS Code</button>
+                    </div>
+                    <div class="tab-panel active" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+                      <span class="tab-file">claude_desktop_config.json or .cursor/mcp.json</span>
+                      <button class="copy-btn" type="button" aria-label="Copy Claude or Cursor config">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                        <span>Copy</span>
+                      </button>
+                      <pre><code><span class="tok-p">{</span>
+  <span class="tok-k">"mcpServers"</span><span class="tok-p">: {</span>
+    <span class="tok-k">"sceneguard"</span><span class="tok-p">: {</span>
+      <span class="tok-k">"command"</span><span class="tok-p">: </span><span class="tok-s">"npx"</span><span class="tok-p">,</span>
+      <span class="tok-k">"args"</span><span class="tok-p">: [</span><span class="tok-s">"-y"</span><span class="tok-p">, </span><span class="tok-s">"sceneguard-mcp"</span><span class="tok-p">]</span>
+    <span class="tok-p">}</span>
+  <span class="tok-p">}</span>
+<span class="tok-p">}</span></code></pre>
+                    </div>
+                    <div class="tab-panel" role="tabpanel" id="panel-opencode" aria-labelledby="tab-opencode">
+                      <span class="tab-file">opencode.jsonc</span>
+                      <button class="copy-btn" type="button" aria-label="Copy OpenCode config">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                        <span>Copy</span>
+                      </button>
+                      <pre><code><span class="tok-p">{</span>
+  <span class="tok-k">"$schema"</span><span class="tok-p">: </span><span class="tok-s">"https://opencode.ai/config.json"</span><span class="tok-p">,</span>
+  <span class="tok-k">"mcp"</span><span class="tok-p">: {</span>
+    <span class="tok-k">"servers"</span><span class="tok-p">: {</span>
+      <span class="tok-k">"sceneguard"</span><span class="tok-p">: {</span>
+        <span class="tok-k">"type"</span><span class="tok-p">: </span><span class="tok-s">"local"</span><span class="tok-p">,</span>
+        <span class="tok-k">"command"</span><span class="tok-p">: [</span><span class="tok-s">"npx"</span><span class="tok-p">, </span><span class="tok-s">"-y"</span><span class="tok-p">, </span><span class="tok-s">"sceneguard-mcp"</span><span class="tok-p">]</span>
+      <span class="tok-p">}</span>
+    <span class="tok-p">}</span>
+  <span class="tok-p">}</span>
+<span class="tok-p">}</span></code></pre>
+                    </div>
+                    <div class="tab-panel" role="tabpanel" id="panel-vscode" aria-labelledby="tab-vscode">
+                      <span class="tab-file">.vscode/mcp.json</span>
+                      <button class="copy-btn" type="button" aria-label="Copy VS Code config">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                        <span>Copy</span>
+                      </button>
+                      <pre><code><span class="tok-p">{</span>
+  <span class="tok-k">"servers"</span><span class="tok-p">: {</span>
+    <span class="tok-k">"sceneguard"</span><span class="tok-p">: {</span>
+      <span class="tok-k">"type"</span><span class="tok-p">: </span><span class="tok-s">"stdio"</span><span class="tok-p">,</span>
+      <span class="tok-k">"command"</span><span class="tok-p">: </span><span class="tok-s">"npx"</span><span class="tok-p">,</span>
+      <span class="tok-k">"args"</span><span class="tok-p">: [</span><span class="tok-s">"-y"</span><span class="tok-p">, </span><span class="tok-s">"sceneguard-mcp"</span><span class="tok-p">]</span>
+    <span class="tok-p">}</span>
+  <span class="tok-p">}</span>
+<span class="tok-p">}</span></code></pre>
+                    </div>
+                  </div>
+                  <p class="tab-note">Claude Desktop uses <code>claude_desktop_config.json</code>, Cursor uses <code>.cursor/mcp.json</code>, OpenCode uses <code>opencode.jsonc</code>, and VS Code uses <code>.vscode/mcp.json</code>.</p>
+                </div>
+              </li>
+
+              <li class="reveal">
+                <div>
+                  <h2 id="first-audit">Run your first audit</h2>
+                  <p>Open a scene in Godot, or press play, then ask your client:</p>
+                  <div class="snippet" data-label="Prompt">
+                    <pre><code>Audit the running game with audit_scene. Group the issues by code and suggest a fix for each one.</code></pre>
+                    <button class="copy-btn" type="button" aria-label="Copy example audit prompt">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <p>Which target should you ask for? It depends on where the UI comes from.</p>
+                  <div class="pick">
+                    <div class="pick-card">
+                      <code class="pick-key">root: "scene"</code>
+                      <strong>The scene open in the editor</strong>
+                      <p>Good for saved layouts, anchors, and signal connections while you build.</p>
+                    </div>
+                    <div class="pick-card">
+                      <code class="pick-key">root: "running"</code>
+                      <strong>The game while it runs</strong>
+                      <p>Good for UI that scripts create at runtime, like score labels or popups.</p>
+                    </div>
+                  </div>
+                  <div class="callout warn">
+                    <p><strong>Getting <code>NO_CONNECTION</code>?</strong> Check two things first: Godot is open with the SceneGuard plugin enabled (or the game is running with the <code>SceneGuardRuntime</code> autoload), and you restarted your AI client after editing its config.</p>
+                  </div>
+                </div>
+              </li>
+            </ol>
+          </article>
+
+          <nav class="pager" aria-label="Guide pages">
+            <a href="index.html">
+              <span class="label">Previous</span>
+              <span class="title">&larr; All guides</span>
+            </a>
+            <a class="next" href="layout-auditing.html">
+              <span class="label">Next</span>
+              <span class="title">Read a Godot UI audit &rarr;</span>
+            </a>
+          </nav>
+        </div>
+
+        <aside class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <nav>
+            <a href="#how-it-fits">How the pieces fit</a>
+            <a href="#requirements">What you need</a>
+            <a href="#add-addon">1. Add the addon</a>
+            <a href="#connect-client">2. Connect your client</a>
+            <a href="#first-audit">3. Run an audit</a>
+          </nav>
+          <p class="toc-ref">Need every parameter and error code? <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/README.md">Full reference on GitHub</a></p>
+        </aside>
+      </div>
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap foot-row">
-      <span>MIT licensed. Built by ONIONS-X.</span>
+      <div class="foot-brand">
+        <strong>SceneGuard MCP</strong>
+        <span>Read-only UI checks for Godot 4. MIT licensed, built by ONIONS-X.</span>
+      </div>
       <div class="foot-links">
         <a href="../">Home</a>
         <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/README.md">Full reference</a>

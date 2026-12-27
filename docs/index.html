@@ -835,25 +835,76 @@
     /* Guide cards */
     .guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
     .guide-card {
+      position: relative;
       display: flex;
       flex-direction: column;
-      padding: 24px;
+      padding: 24px 22px 20px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(19, 31, 52, 0.72), rgba(9, 16, 30, 0.78));
+      background: linear-gradient(180deg, rgba(19, 31, 52, 0.72), rgba(9, 16, 30, 0.82));
       color: var(--text);
+      overflow: hidden;
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
+    .guide-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2) 55%, transparent);
+      opacity: 0.7;
+      transition: opacity 0.22s ease;
+    }
     .guide-card:hover {
-      transform: translateY(-3px);
-      border-color: rgba(45, 212, 191, 0.38);
-      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.3);
+      transform: translateY(-4px);
+      border-color: rgba(45, 212, 191, 0.42);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.34), 0 0 48px rgba(45, 212, 191, 0.06);
       text-decoration: none;
     }
-    .guide-num { font-family: var(--mono); font-size: 0.76rem; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 14px; }
-    .guide-card h3 { margin: 0 0 7px; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .guide-card:hover::before { opacity: 1; }
+    .guide-card:nth-child(2)::before { background: linear-gradient(90deg, var(--accent-3), #c4b5fd 55%, transparent); }
+    .guide-card:nth-child(3)::before { background: linear-gradient(90deg, var(--amber), var(--pink) 55%, transparent); }
+    .guide-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .guide-icon {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.2), rgba(125, 211, 252, 0.1));
+      color: var(--accent);
+      box-shadow: 0 10px 26px rgba(45, 212, 191, 0.12);
+    }
+    .guide-icon svg { width: 21px; height: 21px; }
+    .guide-card:nth-child(2) .guide-icon {
+      color: #c4b5fd;
+      border-color: rgba(196, 181, 253, 0.32);
+      background: linear-gradient(135deg, rgba(129, 140, 248, 0.22), rgba(196, 181, 253, 0.1));
+      box-shadow: 0 10px 26px rgba(129, 140, 248, 0.14);
+    }
+    .guide-card:nth-child(3) .guide-icon {
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.3);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), rgba(244, 114, 182, 0.1));
+      box-shadow: 0 10px 26px rgba(251, 191, 36, 0.12);
+    }
+    .guide-num { font-family: var(--mono); font-size: 0.74rem; font-weight: 700; color: var(--dim); letter-spacing: 0.08em; }
+    .guide-card h3 { margin: 0 0 7px; font-size: 1.08rem; letter-spacing: -0.01em; }
     .guide-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; flex: 1; }
-    .guide-link { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+    .guide-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--dim);
+    }
+    .guide-link { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+    .guide-link .guide-arrow { display: inline-block; transition: transform 0.2s ease; }
+    .guide-card:hover .guide-link .guide-arrow { transform: translateX(4px); }
 
     /* Notes & FAQ */
     .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: start; }
@@ -959,8 +1010,12 @@
     .foot-links a:hover { color: var(--text); }
 
     /* Reveal on scroll */
-    .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
-    .reveal.visible { opacity: 1; transform: none; }
+    .reveal {
+      opacity: 0;
+      translate: 0 16px;
+      transition: opacity 0.6s ease, translate 0.6s ease, transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .reveal.visible { opacity: 1; translate: 0 0; }
     .cards .card:nth-child(2), .guide-grid .guide-card:nth-child(2) { transition-delay: 0.07s; }
     .cards .card:nth-child(3), .guide-grid .guide-card:nth-child(3) { transition-delay: 0.14s; }
 
@@ -1000,7 +1055,7 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition: none !important; animation: none !important; }
-      .reveal { opacity: 1; transform: none; }
+      .reveal { opacity: 1; translate: none; }
     }
   </style>
 </head>
@@ -1361,22 +1416,46 @@
         </div>
         <div class="guide-grid">
           <a class="guide-card reveal" href="guides/install.html">
-            <span class="guide-num">01</span>
+            <div class="guide-top">
+              <span class="guide-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+              </span>
+              <span class="guide-num">01</span>
+            </div>
             <h3>Install SceneGuard MCP</h3>
-            <p>Add the Godot addon, connect an MCP client, and run your first check.</p>
-            <span class="guide-link">Read guide &rarr;</span>
+            <p>Add the Godot addon, connect your MCP client, and run your first audit.</p>
+            <div class="guide-foot">
+              <span>3 steps &middot; 2 min</span>
+              <span class="guide-link">Read guide <span class="guide-arrow" aria-hidden="true">&rarr;</span></span>
+            </div>
           </a>
           <a class="guide-card reveal" href="guides/layout-auditing.html">
-            <span class="guide-num">02</span>
+            <div class="guide-top">
+              <span class="guide-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+              </span>
+              <span class="guide-num">02</span>
+            </div>
             <h3>Read a Godot UI audit</h3>
-            <p>Understand overflow, overlap, offscreen, and size findings, including how to suppress intentional overlaps.</p>
-            <span class="guide-link">Read guide &rarr;</span>
+            <p>What overflow, overlap, offscreen, and size findings mean, and how to quiet intentional ones.</p>
+            <div class="guide-foot">
+              <span>4 codes &middot; 3 min</span>
+              <span class="guide-link">Read guide <span class="guide-arrow" aria-hidden="true">&rarr;</span></span>
+            </div>
           </a>
           <a class="guide-card reveal" href="guides/agent-workflow.html">
-            <span class="guide-num">03</span>
+            <div class="guide-top">
+              <span class="guide-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              </span>
+              <span class="guide-num">03</span>
+            </div>
             <h3>Use SceneGuard in an AI loop</h3>
-            <p>A repeatable edit, audit, fix, and re-audit workflow, with the tool's limits made clear.</p>
-            <span class="guide-link">Read guide &rarr;</span>
+            <p>A small edit, audit, fix, re-audit loop that keeps changes easy to review.</p>
+            <div class="guide-foot">
+              <span>3 steps &middot; 2 min</span>
+              <span class="guide-link">Read guide <span class="guide-arrow" aria-hidden="true">&rarr;</span></span>
+            </div>
           </a>
         </div>
       </div>

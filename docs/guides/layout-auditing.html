@@ -4,21 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Debug Godot UI Layouts with SceneGuard</title>
-  <meta name="description" content="Learn what SceneGuard's Godot UI layout findings mean and how to fix overflow, overlap, offscreen, and size issues.">
+  <meta name="description" content="What SceneGuard's layout findings mean: overflow, overlap, offscreen, and zero or negative size, with a plain example and what to check next.">
   <meta name="author" content="ONIONS-X">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#050a14">
   <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html">
   <link rel="icon" type="image/png" href="../icon.png">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Debug Godot UI Layouts with SceneGuard">
-  <meta property="og:description" content="Learn what SceneGuard's Godot UI layout findings mean and how to fix overflow, overlap, offscreen, and size issues.">
+  <meta property="og:description" content="What SceneGuard's layout findings mean: overflow, overlap, offscreen, and zero or negative size, with a plain example and what to check next.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <link rel="stylesheet" href="guides.css">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
   <header class="site-header">
     <div class="wrap nav">
       <a class="brand" href="../" aria-label="SceneGuard MCP home">
@@ -28,7 +31,10 @@
       <nav class="nav-links" aria-label="Main">
         <a href="../">Home</a>
         <a href="index.html" aria-current="page">Guides</a>
-        <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
+        <a class="nav-cta" href="https://github.com/ONIONS-X/sceneguard-mcp">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
       </nav>
     </div>
   </header>
@@ -43,81 +49,148 @@
         <span>Layout auditing</span>
       </nav>
 
-      <p class="eyebrow">Layout debugging</p>
-      <h1>Read a <span class="grad">Godot UI audit</span></h1>
-      <p class="lead">SceneGuard reports measurable structure problems in visible Godot <code>Control</code> nodes. Treat each finding as a lead to inspect, not as an automatic design verdict.</p>
+      <div class="guide-layout">
+        <div class="guide-main">
+          <header class="guide-hero">
+            <div class="eyebrow">Layout guide</div>
+            <h1>Read a <span class="grad">Godot UI audit</span></h1>
+            <p class="lead">SceneGuard checks the visible controls in your scene and reports what it can measure: a child poking past its parent, two siblings sitting on top of each other, a control lost offscreen, or one with no size. Each finding is a clue to check in Godot, not a design verdict.</p>
+            <div class="guide-meta">
+              <span class="chip">4 layout codes</span>
+              <span class="chip">Example included</span>
+              <span class="chip">About 3 minutes</span>
+            </div>
+          </header>
 
-      <article>
-        <h2>What the layout codes mean</h2>
-        <ul class="code-list">
-          <li>
-            <code class="tag">OVERFLOW</code>
-            <p>Part of a child control extends beyond its parent. The issue includes overflow amounts and both rectangles.</p>
-          </li>
-          <li>
-            <code class="tag pink">OVERLAP</code>
-            <p>Sibling controls intersect. Check whether the overlap is accidental before changing the layout.</p>
-          </li>
-          <li>
-            <code class="tag">OFFSCREEN</code>
-            <p>A control sits entirely outside the visible viewport.</p>
-          </li>
-          <li>
-            <code class="tag amber">NEG_SIZE</code>
-            <p>A control has a zero or negative width or height.</p>
-          </li>
-        </ul>
+          <article>
+            <h2 id="codes">The four layout codes</h2>
+            <p>Every layout finding starts with a code. Once you know these four, the JSON is easy to read.</p>
+            <ul class="code-list">
+              <li class="reveal">
+                <code class="tag">OVERFLOW</code>
+                <p>A child control sticks out past its parent. The report tells you how many pixels on each side.</p>
+                <p class="hint"><strong>First look at:</strong> anchors, offsets, custom minimum size, and the parent's size.</p>
+              </li>
+              <li class="reveal">
+                <code class="tag pink">OVERLAP</code>
+                <p>Two sibling controls share the same space on screen. Sometimes that is on purpose.</p>
+                <p class="hint"><strong>First look at:</strong> whether they are meant to overlap, like a badge or a glow. If not, check position and size.</p>
+              </li>
+              <li class="reveal">
+                <code class="tag violet">OFFSCREEN</code>
+                <p>A control sits completely outside the visible viewport, so the player cannot see it at all.</p>
+                <p class="hint"><strong>First look at:</strong> its position and anchors, and whether a parent clips or pushes it out.</p>
+              </li>
+              <li class="reveal">
+                <code class="tag amber">NEG_SIZE</code>
+                <p>A control has zero or negative width or height. It has no usable area, and its children get awkward to lay out.</p>
+                <p class="hint"><strong>First look at:</strong> container stretch flags, custom minimum size, and offset values.</p>
+              </li>
+            </ul>
 
-        <h2>Example: an overflowing health bar fill</h2>
-        <p>A finding like this says the fill reaches 12 pixels past the right edge of its parent:</p>
-        <div class="snippet">
-          <pre><code>{
-  "code": "OVERFLOW",
-  "path": "UI/HUD/HealthBar/Fill",
-  "parent": "UI/HUD/HealthBar",
-  "overflow": [0, 0, 12, 0],
-  "clipped": true,
-  "rect": [24, 510, 212, 18],
-  "parent_rect": [24, 510, 200, 18]
-}</code></pre>
-          <button class="copy-btn" type="button" aria-label="Copy example JSON result">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-            <span>Copy</span>
-          </button>
+            <h2 id="example">Example: an overflowing health bar</h2>
+            <p>Say your HUD has a health bar with a <code>Fill</code> child. SceneGuard returns a finding like this:</p>
+            <div class="snippet" data-label="Result">
+              <pre><code><span class="tok-p">{</span>
+  <span class="tok-k">"code"</span><span class="tok-p">: </span><span class="tok-n">"OVERFLOW"</span><span class="tok-p">,</span>
+  <span class="tok-k">"path"</span><span class="tok-p">: </span><span class="tok-s">"UI/HUD/HealthBar/Fill"</span><span class="tok-p">,</span>
+  <span class="tok-k">"parent"</span><span class="tok-p">: </span><span class="tok-s">"UI/HUD/HealthBar"</span><span class="tok-p">,</span>
+  <span class="tok-k">"overflow"</span><span class="tok-p">: [</span><span class="tok-n">0</span><span class="tok-p">, </span><span class="tok-n">0</span><span class="tok-p">, </span><span class="tok-n">12</span><span class="tok-p">, </span><span class="tok-n">0</span><span class="tok-p">],</span>
+  <span class="tok-k">"clipped"</span><span class="tok-p">: </span><span class="tok-b">true</span><span class="tok-p">,</span>
+  <span class="tok-k">"rect"</span><span class="tok-p">: [</span><span class="tok-n">24</span><span class="tok-p">, </span><span class="tok-n">510</span><span class="tok-p">, </span><span class="tok-n">212</span><span class="tok-p">, </span><span class="tok-n">18</span><span class="tok-p">],</span>
+  <span class="tok-k">"parent_rect"</span><span class="tok-p">: [</span><span class="tok-n">24</span><span class="tok-p">, </span><span class="tok-n">510</span><span class="tok-p">, </span><span class="tok-n">200</span><span class="tok-p">, </span><span class="tok-n">18</span><span class="tok-p">]</span>
+<span class="tok-p">}</span></code></pre>
+              <button class="copy-btn" type="button" aria-label="Copy example JSON result">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+
+            <figure class="demo reveal">
+              <div class="demo-stage" aria-hidden="true">
+                <span class="demo-tag">UI/HUD/HealthBar (parent)</span>
+                <div class="demo-parent">
+                  <div class="demo-fill"></div>
+                  <div class="demo-spill"></div>
+                </div>
+                <span class="demo-over">+12px</span>
+              </div>
+              <div class="demo-legend" aria-hidden="true">
+                <span><i class="lg-parent"></i>parent, 200px wide</span>
+                <span><i class="lg-fill"></i>Fill, 212px wide</span>
+                <span><i class="lg-spill"></i>the spill, 12px</span>
+              </div>
+              <figcaption>The <code>Fill</code> control is 212 pixels wide inside a 200 pixel parent. It works, but those last 12 pixels hang past the right edge.</figcaption>
+            </figure>
+
+            <p>Here is what each field is telling you:</p>
+            <dl class="fields">
+              <div>
+                <dt><code>overflow</code></dt>
+                <dd><code>[left, top, right, bottom]</code> in pixels past the parent's edges. Here only the right side spills, by 12px.</dd>
+              </div>
+              <div>
+                <dt><code>rect</code>, <code>parent_rect</code></dt>
+                <dd><code>[x, y, width, height]</code> on screen. The fill is 212 wide, its parent is 200.</dd>
+              </div>
+              <div>
+                <dt><code>clipped</code></dt>
+                <dd>The parent has Clip Contents turned on, so the extra 12px are hidden instead of drawn over the UI. It still overflows.</dd>
+              </div>
+            </dl>
+
+            <div class="callout">
+              <p><strong>Quick tip:</strong> when <code>OVERFLOW</code> points at a bar or panel, check the parent's size and the child's anchors first. Offsets are usually the last thing you need to touch.</p>
+            </div>
+
+            <h2 id="overlap">Quieting intentional overlaps</h2>
+            <p>Some controls are supposed to overlap: a notification badge on an icon, a glow layer behind a button, decorative art on a panel. You do not need to fix those. Add the overlapping control to the <code>sceneguard_ignore_overlap</code> group in Godot's <strong>Node &rarr; Groups</strong> panel.</p>
+            <p>SceneGuard then leaves that control out of overlap checks. Overflow, offscreen, and size checks still run on it. You can also do this from code with <code>add_to_group("sceneguard_ignore_overlap")</code>.</p>
+            <p>Containers and controls with visible child controls are already skipped by the overlap check, so layout wrappers do not flood your results.</p>
+
+            <h2 id="limits">Limits and blind spots</h2>
+            <div class="callout warn">
+              <p><strong>Huge scenes hit a safety cap.</strong> The overlap check compares sibling pairs and stops after 100,000 pairs. When that happens, <code>stats.truncated</code> is <code>true</code>, so you know the list may be missing something.</p>
+            </div>
+            <ul class="plain">
+              <li><strong>Overflow has a 1px margin.</strong> A child that sticks out by a single pixel is ignored, which keeps rounding noise out of your results.</li>
+              <li><strong>It checks the current layout, not every window size.</strong> Resize the game and run the audit again at the sizes that matter to you.</li>
+              <li><strong>It is structural, not a style review.</strong> SceneGuard does not judge colors, fonts, contrast, animation, or whether something looks good.</li>
+            </ul>
+          </article>
+
+          <nav class="pager" aria-label="Guide pages">
+            <a href="install.html">
+              <span class="label">Previous</span>
+              <span class="title">&larr; Install SceneGuard MCP</span>
+            </a>
+            <a class="next" href="agent-workflow.html">
+              <span class="label">Next</span>
+              <span class="title">A simple audit and fix loop &rarr;</span>
+            </a>
+          </nav>
         </div>
-        <p>Inspect the fill's anchors, offsets, and parent size in Godot. The rectangles use the audited scene's current layout; they do not prove how the interface looks at every window size.</p>
 
-        <div class="callout">
-          <p><strong>Quick check:</strong> when <code>OVERFLOW</code> points at a bar or panel, look at the container's minimum size and the child's anchors before changing any offsets.</p>
-        </div>
-
-        <h2>Handle intentional overlap</h2>
-        <p>Controls such as badges, icons, and decorative layers may overlap on purpose. Add an intentional overlay control to the <code>sceneguard_ignore_overlap</code> group in Godot's Node &rarr; Groups panel. That skips it in overlap checks; overflow and other checks still apply.</p>
-
-        <h2>Know when a result may be incomplete</h2>
-        <div class="callout warn">
-          <p><strong>Check <code>stats.truncated</code>.</strong> Overlap checking compares sibling pairs and stops after 100,000 pairs for one audit. If that limit is reached, the response sets <code>stats.truncated</code> to <code>true</code>.</p>
-        </div>
-        <p>Containers and controls that have visible Control children are skipped by the overlap check, and a 1-pixel allowance is used for overflow rounding.</p>
-        <p>SceneGuard does not judge visual polish, typography, color contrast, or responsive behavior. Run separate audits at the window sizes that matter to your game and inspect the result in Godot.</p>
-      </article>
-
-      <nav class="pager" aria-label="Guide pages">
-        <a href="install.html">
-          <span class="label">Previous</span>
-          <span class="title">&larr; Install SceneGuard MCP</span>
-        </a>
-        <a class="next" href="agent-workflow.html">
-          <span class="label">Next</span>
-          <span class="title">Use SceneGuard with an AI agent &rarr;</span>
-        </a>
-      </nav>
+        <aside class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <nav>
+            <a href="#codes">The four layout codes</a>
+            <a href="#example">Example: overflowing bar</a>
+            <a href="#overlap">Intentional overlaps</a>
+            <a href="#limits">Limits and blind spots</a>
+          </nav>
+          <p class="toc-ref">Need every parameter and error code? <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/README.md">Full reference on GitHub</a></p>
+        </aside>
+      </div>
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap foot-row">
-      <span>MIT licensed. Built by ONIONS-X.</span>
+      <div class="foot-brand">
+        <strong>SceneGuard MCP</strong>
+        <span>Read-only UI checks for Godot 4. MIT licensed, built by ONIONS-X.</span>
+      </div>
       <div class="foot-links">
         <a href="../">Home</a>
         <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/README.md">Full reference</a>

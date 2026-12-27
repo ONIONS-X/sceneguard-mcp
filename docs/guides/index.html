@@ -4,21 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SceneGuard Guides | Godot 4 MCP</title>
-  <meta name="description" content="Practical guides for installing SceneGuard MCP and auditing Godot 4 scenes.">
+  <meta name="description" content="Short, practical guides for installing SceneGuard MCP, reading a Godot UI audit, and using it with an AI coding agent.">
   <meta name="author" content="ONIONS-X">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#050a14">
   <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/guides/">
   <link rel="icon" type="image/png" href="../icon.png">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SceneGuard Guides | Godot 4 MCP">
-  <meta property="og:description" content="Practical guides for installing SceneGuard MCP and auditing Godot 4 scenes.">
+  <meta property="og:description" content="Short, practical guides for installing SceneGuard MCP, reading a Godot UI audit, and using it with an AI coding agent.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/guides/">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <link rel="stylesheet" href="guides.css">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
   <header class="site-header">
     <div class="wrap nav">
       <a class="brand" href="../" aria-label="SceneGuard MCP home">
@@ -28,7 +31,10 @@
       <nav class="nav-links" aria-label="Main">
         <a href="../">Home</a>
         <a href="index.html" aria-current="page">Guides</a>
-        <a href="https://github.com/ONIONS-X/sceneguard-mcp">GitHub</a>
+        <a class="nav-cta" href="https://github.com/ONIONS-X/sceneguard-mcp">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
       </nav>
     </div>
   </header>
@@ -41,48 +47,71 @@
         <span>Guides</span>
       </nav>
 
-      <p class="eyebrow">Field notes for Godot developers</p>
-      <h1>SceneGuard <span class="grad">guides</span></h1>
-      <p class="lead">Short, practical instructions for getting SceneGuard connected and making its audit results useful.</p>
+      <header class="hub-hero">
+        <div class="eyebrow">Guides</div>
+        <h1>Get good at SceneGuard <span class="grad">in a few minutes.</span></h1>
+        <p class="lead">Three short guides, no filler. One gets you connected, one shows you how to read an audit, and one puts SceneGuard to work in your AI coding loop.</p>
+      </header>
 
       <div class="guide-grid">
-        <a class="guide-card" href="install.html">
-          <span class="guide-num">01</span>
-          <div>
-            <h2>Install SceneGuard MCP</h2>
-            <p>Add the Godot addon, connect an MCP client, and run your first check.</p>
+        <a class="guide-card reveal" href="install.html">
+          <div class="guide-top">
+            <span class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>
+            </span>
+            <span class="guide-badge">Start here</span>
           </div>
-          <span class="guide-arrow" aria-hidden="true">&rarr;</span>
+          <h2>Install SceneGuard MCP</h2>
+          <p>Add the Godot addon, point your AI client at the server, and run your first audit.</p>
+          <div class="guide-foot">
+            <span>3 steps &middot; 2 min</span>
+            <span class="guide-open">Open guide <span class="guide-arrow" aria-hidden="true">&rarr;</span></span>
+          </div>
         </a>
 
-        <a class="guide-card" href="layout-auditing.html">
-          <span class="guide-num">02</span>
-          <div>
-            <h2>Find and fix UI layout issues</h2>
-            <p>Understand overflow, overlap, offscreen, and size findings, including how to suppress intentional overlaps.</p>
+        <a class="guide-card reveal" href="layout-auditing.html">
+          <div class="guide-top">
+            <span class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            </span>
+            <span class="guide-num">02</span>
           </div>
-          <span class="guide-arrow" aria-hidden="true">&rarr;</span>
+          <h2>Read a Godot UI audit</h2>
+          <p>What overflow, overlap, offscreen, and size findings mean, plus how to quiet intentional overlaps.</p>
+          <div class="guide-foot">
+            <span>4 codes &middot; 3 min</span>
+            <span class="guide-open">Open guide <span class="guide-arrow" aria-hidden="true">&rarr;</span></span>
+          </div>
         </a>
 
-        <a class="guide-card" href="agent-workflow.html">
-          <span class="guide-num">03</span>
-          <div>
-            <h2>Use SceneGuard in an AI coding loop</h2>
-            <p>A repeatable edit, audit, fix, and re-audit workflow, with the tool's limits made clear.</p>
+        <a class="guide-card reveal" href="agent-workflow.html">
+          <div class="guide-top">
+            <span class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            </span>
+            <span class="guide-num">03</span>
           </div>
-          <span class="guide-arrow" aria-hidden="true">&rarr;</span>
+          <h2>Put it to work in an AI loop</h2>
+          <p>A simple edit, audit, fix, re-audit loop that keeps each change small and easy to review.</p>
+          <div class="guide-foot">
+            <span>3 steps &middot; 2 min</span>
+            <span class="guide-open">Open guide <span class="guide-arrow" aria-hidden="true">&rarr;</span></span>
+          </div>
         </a>
       </div>
 
-      <div class="callout">
-        <p><strong>New here?</strong> Start with the install guide, open a scene in Godot, then ask your agent to run <code>audit_scene</code> with <code>root: "running"</code>.</p>
+      <div class="callout reveal" style="margin-top: 28px;">
+        <p><strong>Brand new here?</strong> Start with guide 01. When you finish it, open a scene in Godot and jump into guide 02 with a real audit in front of you.</p>
       </div>
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap foot-row">
-      <span>MIT licensed. Built by ONIONS-X.</span>
+      <div class="foot-brand">
+        <strong>SceneGuard MCP</strong>
+        <span>Read-only UI checks for Godot 4. MIT licensed, built by ONIONS-X.</span>
+      </div>
       <div class="foot-links">
         <a href="../">Home</a>
         <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/README.md">Full reference</a>
@@ -90,5 +119,7 @@
       </div>
     </div>
   </footer>
+
+  <script src="guides.js" defer></script>
 </body>
 </html>
