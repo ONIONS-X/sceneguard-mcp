@@ -13,6 +13,12 @@ Glama: https://glama.ai/mcp/servers/ONIONS-X/sceneguard-mcp
 
 Guides: [install](https://onions-x.github.io/sceneguard-mcp/guides/install.html) · [layout audits](https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html) · [AI workflow](https://onions-x.github.io/sceneguard-mcp/guides/agent-workflow.html)
 
+## Demo
+
+![SceneGuard MCP demo: the Godot editor showing game.gd with a two-node scene tree, a running pixel-art idle game, and audit_scene reporting BAD_NODE_PATH, OVERFLOW, and SIG_MISSING_METHOD](https://raw.githubusercontent.com/ONIONS-X/sceneguard-mcp/main/docs/demo.gif)
+
+The clip uses a small idle game whose entire HUD is created at runtime in `game.gd`. `main.tscn` saves only `Main` and `Backdrop`. While the game runs, the Peeler hire button works and the Onion Exec hire button does nothing. `audit_scene` with `root: "running"` returns the three real findings: a `mascot_path` pointing at a missing node, a `BEST VALUE` tag overflowing its card by 20px, and a hire button wired to a method that does not exist.
+
 ## What it checks
 
 | Group | Codes | What it looks at |

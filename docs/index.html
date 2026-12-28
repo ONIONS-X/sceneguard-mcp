@@ -1009,6 +1009,46 @@
     .foot-links a { color: var(--muted); }
     .foot-links a:hover { color: var(--text); }
 
+    /* Demo */
+    .demo-figure { margin: 0; }
+    .demo-frame {
+      position: relative;
+      border-radius: 20px;
+      padding: 10px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(180deg, rgba(19, 31, 54, 0.86), rgba(7, 13, 25, 0.9));
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    }
+    .demo-frame::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 21px;
+      padding: 1px;
+      background: linear-gradient(120deg, rgba(45, 212, 191, 0.6), transparent 30%, transparent 70%, rgba(125, 211, 252, 0.5));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .demo-frame img { display: block; width: 100%; height: auto; border-radius: 12px; background: #040912; }
+    .demo-figure figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 22px;
+      margin-top: 16px;
+      padding: 0 6px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .demo-figure figcaption span { display: inline-flex; align-items: center; gap: 9px; }
+    .demo-figure .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+    .demo-figure .dot.teal { background: var(--accent); box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.14); }
+    .demo-figure .dot.amber { background: var(--amber); box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.12); }
+    .demo-figure figcaption code { white-space: nowrap; }
+
     /* Reveal on scroll */
     .reveal {
       opacity: 0;
@@ -1069,6 +1109,7 @@
         <span>SceneGuard</span>
       </a>
       <nav class="nav-links" aria-label="Main">
+        <a href="#demo">Demo</a>
         <a href="#checks">Checks</a>
         <a href="#install">Install</a>
         <a href="#how">How it works</a>
@@ -1164,6 +1205,25 @@
           <div class="stat"><strong>0 edits</strong><span>no scene or file writes</span></div>
           <div class="stat"><strong>127.0.0.1</strong><span>local bridge, no telemetry</span></div>
         </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Demo</p>
+          <h2>Built in code. Caught at runtime.</h2>
+          <p>A small idle game whose whole HUD is created in GDScript. The saved scene has 2 nodes and the running game has 49. SceneGuard audits the running tree and returns three real issues.</p>
+        </div>
+        <figure class="demo-figure reveal">
+          <div class="demo-frame">
+            <img src="demo.gif" width="1280" height="720" loading="lazy" decoding="async" alt="SceneGuard demo: the Godot editor shows game.gd with a two-node scene tree, then a running pixel-art idle game where one hire button does nothing, then audit_scene on the running game reports BAD_NODE_PATH, OVERFLOW, and SIG_MISSING_METHOD.">
+          </div>
+          <figcaption>
+            <span><i class="dot teal"></i>Captured from the Godot 4.8 editor and the running game</span>
+            <span><i class="dot amber"></i><code>audit_scene({ "root": "running" })</code> returns 3 issues across 49 nodes</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
