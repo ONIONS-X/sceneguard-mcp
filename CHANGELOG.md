@@ -2,6 +2,21 @@
 
 All notable changes to SceneGuard MCP are documented here.
 
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- Add the `CLICK_BLOCKED` layout issue for visible, enabled interactive controls whose center is covered by another control in draw order, with `blocked_by` and sampled `point` fields.
+- Add the `TEXT_CLIPPED` layout issue for `Label` and button controls with `clip_text` enabled and no overrun trimming, and for non-scrolling `RichTextLabel` controls that do not fit their content, with measured `content` size and `axes` (`x`, `y`, or `xy`).
+- Add per-node `sceneguard_ignore` metadata. Set it to one issue code or an array of codes, case-insensitively, to silence only those codes on that node. For `OVERLAP` and `CLICK_BLOCKED`, metadata on either participant suppresses the finding.
+- Add Godot 4.3 and 4.4 to the CI test matrix alongside 4.8.
+
+### Changed
+
+- Overlap checks now skip non-interactive leaf controls with `mouse_filter` set to Ignore, while interactive controls and leaves with Stop or Pass are still reported. Containers, controls with visible `Control` children, and the `sceneguard_ignore_overlap` group behave as before.
+- Support Godot 4.3 and newer (tested on 4.3, 4.4, and 4.8).
+- Document the new layout codes, overlap rules, and ignore metadata in the README, addon README, website guides, and `llms.txt`.
+
 ## [0.3.2] - 2026-12-24
 
 ### Fixed

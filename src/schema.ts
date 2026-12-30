@@ -84,6 +84,19 @@ export type Issue =
       rect: Rect;
     }
   | {
+      code: "CLICK_BLOCKED";
+      path: string;
+      blocked_by: string;
+      point: [number, number];
+    }
+  | {
+      code: "TEXT_CLIPPED";
+      path: string;
+      rect: Rect;
+      content: [number, number];
+      axes: "x" | "y" | "xy";
+    }
+  | {
       code: "SIG_MISSING_TARGET";
       path: string;
       signal: string;
@@ -261,6 +274,14 @@ function isIssue(value: unknown): value is Issue {
       return isRect(value.rect) && isPair(value.vp);
     case "NEG_SIZE":
       return isRect(value.rect);
+    case "CLICK_BLOCKED":
+      return hasStringFields(value, ["blocked_by"]) && isPair(value.point);
+    case "TEXT_CLIPPED":
+      return (
+        isRect(value.rect) &&
+        isPair(value.content) &&
+        (value.axes === "x" || value.axes === "y" || value.axes === "xy")
+      );
     case "SIG_MISSING_TARGET":
     case "SIG_MISSING_METHOD":
       return hasStringFields(value, ["signal", "target", "method"]);

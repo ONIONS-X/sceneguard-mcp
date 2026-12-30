@@ -5,7 +5,7 @@ SceneGuard MCP checks Godot 4 scenes for common UI and connection problems. Its 
 [![npm](https://img.shields.io/npm/v/sceneguard-mcp.svg)](https://www.npmjs.com/package/sceneguard-mcp)
 [![CI](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Godot 4](https://img.shields.io/badge/Godot-4.x-478cbf.svg)](https://godotengine.org/)
+[![Godot 4](https://img.shields.io/badge/Godot-4.3%2B-478cbf.svg)](https://godotengine.org/)
 [![SceneGuard MCP on Glama](https://glama.ai/mcp/servers/ONIONS-X/sceneguard-mcp/badges/score.svg)](https://glama.ai/mcp/servers/ONIONS-X/sceneguard-mcp)
 
 Site: https://onions-x.github.io/sceneguard-mcp/ · npm: https://www.npmjs.com/package/sceneguard-mcp
@@ -23,15 +23,17 @@ The clip uses a small idle game whose entire HUD is created at runtime in `game.
 
 | Group | Codes | What it looks at |
 | --- | --- | --- |
-| `layout` | `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE` | Visible `Control` nodes: children outside their parent, overlapping sibling controls, controls fully offscreen, and zero or negative sizes |
+| `layout` | `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`, `CLICK_BLOCKED`, `TEXT_CLIPPED` | Visible `Control` nodes: children outside their parent, overlapping siblings, controls fully offscreen, zero or negative sizes, interactive controls covered at their center, and clipped text |
 | `signals` | `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD` | Connections whose target was freed or whose method no longer exists |
 | `paths` | `BAD_NODE_PATH` | Exported or script-level `NodePath` properties pointing at a missing node |
+
+`CLICK_BLOCKED` samples the center of each visible, enabled interactive control and names the topmost control that would receive the click (`blocked_by`, `point`). `TEXT_CLIPPED` checks `Label` and button controls with `clip_text` enabled and overrun trimming off, plus `RichTextLabel` controls that do not fit their content, and reports the measured `content` size and clipped `axes` (`x`, `y`, or `xy`).
 
 SceneGuard needs the Godot addon and a live connection: open the editor with the plugin enabled, or run the game with the runtime autoload. It cannot inspect `.tscn` files offline. The MCP server has no tools for editing scenes, reading files, running shell commands, or taking screenshots.
 
 ## Requirements
 
-- Godot 4.x (tested on 4.8)
+- Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8)
 - Node.js 20 or newer
 - An MCP client that can run a local stdio server (OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, and similar)
 
@@ -159,9 +161,12 @@ Use `root: "scene"` to check the editor scene and `root: "running"` to check the
 
 - **Godot must be connected.** If neither the editor nor the game is connected, SceneGuard returns `NO_CONNECTION`. It does not read `.tscn` files offline.
 - **Runtime UI needs a runtime check.** The editor sees the saved scene. To check UI created by GDScript, run the game and use `root: "running"`.
-- **Overlap checks can report intentional overlaps.** Add a control to the `sceneguard_ignore_overlap` group in Godot's **Node → Groups** panel to skip it in overlap checks. Other layout checks still include it. Containers and controls with visible `Control` children are skipped; overflow checks allow 1px for rounding.
+- **Overlap checks focus on controls that can collide.** Containers and controls with visible `Control` children are skipped. A leaf control that is not interactive (not a `BaseButton` and with `focus_mode` set to None) and has `mouse_filter` set to Ignore is treated as decoration and skipped. Interactive controls and leaves with Stop or Pass are still reported. To quiet an intentional overlap, add a control to the `sceneguard_ignore_overlap` group in Godot's **Node → Groups** panel, or use the `sceneguard_ignore` metadata below. Other layout checks still include it. Overflow and overlap checks allow 1px for rounding.
+- **You can silence one code on one node.** Add metadata named `sceneguard_ignore` to a node in Godot's Inspector and set it to a code like `OVERLAP` or an array like `["OVERLAP", "TEXT_CLIPPED"]`. Matching ignores case and only skips the listed codes. For pair findings (`OVERLAP`, `CLICK_BLOCKED`), metadata on either control suppresses the finding.
+- **Click blocking samples the center.** `CLICK_BLOCKED` compares each interactive control's center against the topmost visible control in draw order (`CanvasLayer`, effective `z_index`, then tree order). It skips hidden controls, disabled buttons, controls with `mouse_filter` set to Ignore, and regions clipped out by a parent. A control's own descendant only blocks it when a Stop control consumes the click before it reaches the target. A covered center does not prove the whole control is unclickable.
+- **Text clipping only covers explicit clipping.** `TEXT_CLIPPED` looks at `Label` and button controls with `clip_text` on and overrun trimming off, and at `RichTextLabel` controls with `fit_content` off. Labels with `max_lines_visible` set are skipped. Width and height comparisons allow 1px, and custom fonts or drawing can make real rendering differ slightly.
 - **Overlap scans have a safety limit.** SceneGuard checks at most 100,000 sibling pairs per audit. If a scene exceeds that limit, `stats.truncated` is `true` so you know the result may be incomplete.
-- **This is a structural check, not a full QA suite.** It does not judge visual design, test multiple resolutions, or inspect gameplay logic, animations, rendering, or performance. Review reported issues in your project.
+- **This is a structural check, not a full QA suite.** It does not judge visual design, test multiple resolutions, or inspect gameplay logic, animations, rendering, or performance. Review reported issues in your project, and check the scene in Godot before calling it fixed.
 - **Signals:** editor-internal connections (`Class::method`), custom callables, and (in editor audits) targets outside the edited scene are ignored.
 - **Paths:** only script variables are checked, not built-in engine properties.
 - **One request at a time, 3 second timeout.** Very large scenes with expensive property getters can hit the limit; lower `depth` or run fewer checks.
@@ -223,9 +228,9 @@ npm test
 npm start
 ```
 
-`npm test` builds the TypeScript and runs the test suite: bridge routing, response validation, port conflicts, browser-origin rejection, frame size limits, and the `install-addon` CLI. Tests use ports 17600-17612 so they don't clash with a server running on 6550.
+`npm test` builds the TypeScript and runs the test suite: bridge routing, response validation for every issue code, port conflicts, browser-origin rejection, frame size limits, and the `install-addon` CLI. Tests use ports 17600-17614 so they don't clash with a server running on 6550.
 
-The Godot audit core has an integration check that runs in CI with Godot 4.8. Run it locally with Godot 4.8 or newer:
+The Godot audit core has an integration check that runs in CI on Godot 4.3, 4.4, and 4.8. Run it locally with Godot 4.3 or newer:
 
 ```sh
 godot --headless --path . --script tests/godot/sceneguard_core_test.gd

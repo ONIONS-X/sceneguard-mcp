@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Debug Godot UI Layouts with SceneGuard</title>
-  <meta name="description" content="What SceneGuard's layout findings mean: overflow, overlap, offscreen, and zero or negative size, with a plain example and what to check next.">
+  <meta name="description" content="What SceneGuard's layout findings mean: overflow, overlap, offscreen, size, blocked clicks, and clipped text, with plain examples and what to check next.">
   <meta name="author" content="ONIONS-X">
   <meta name="theme-color" content="#050a14">
   <link rel="canonical" href="https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html">
   <link rel="icon" type="image/png" href="../icon.png">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Debug Godot UI Layouts with SceneGuard">
-  <meta property="og:description" content="What SceneGuard's layout findings mean: overflow, overlap, offscreen, and zero or negative size, with a plain example and what to check next.">
+  <meta property="og:description" content="What SceneGuard's layout findings mean: overflow, overlap, offscreen, size, blocked clicks, and clipped text, with plain examples and what to check next.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -54,17 +54,17 @@
           <header class="guide-hero">
             <div class="eyebrow">Layout guide</div>
             <h1>Read a <span class="grad">Godot UI audit</span></h1>
-            <p class="lead">SceneGuard checks the visible controls in your scene and reports what it can measure: a child poking past its parent, two siblings sitting on top of each other, a control lost offscreen, or one with no size. Each finding is a clue to check in Godot, not a design verdict.</p>
+            <p class="lead">SceneGuard checks the visible controls in your scene and reports what it can measure: a child poking past its parent, two siblings sharing space, a control lost offscreen, one with no size, a click that lands on the wrong control, or text cut off by its box. Each finding is a clue to check in Godot, not a design verdict.</p>
             <div class="guide-meta">
-              <span class="chip">4 layout codes</span>
-              <span class="chip">Example included</span>
-              <span class="chip">About 3 minutes</span>
+              <span class="chip">6 layout codes</span>
+              <span class="chip">Examples included</span>
+              <span class="chip">About 4 minutes</span>
             </div>
           </header>
 
           <article>
-            <h2 id="codes">The four layout codes</h2>
-            <p>Every layout finding starts with a code. Once you know these four, the JSON is easy to read.</p>
+            <h2 id="codes">The six layout codes</h2>
+            <p>Every layout finding starts with a code. Once you know these six, the JSON is easy to read.</p>
             <ul class="code-list">
               <li class="reveal">
                 <code class="tag">OVERFLOW</code>
@@ -85,6 +85,16 @@
                 <code class="tag amber">NEG_SIZE</code>
                 <p>A control has zero or negative width or height. It has no usable area, and its children get awkward to lay out.</p>
                 <p class="hint"><strong>First look at:</strong> container stretch flags, custom minimum size, and offset values.</p>
+              </li>
+              <li class="reveal">
+                <code class="tag pink">CLICK_BLOCKED</code>
+                <p>An interactive control, like a button, has another visible control on top of its center. A click at that point goes to the other control instead.</p>
+                <p class="hint"><strong>First look at:</strong> its <code>z_index</code>, CanvasLayer, and tree order, plus any overlay with <code>mouse_filter</code> set to Stop or Pass.</p>
+              </li>
+              <li class="reveal">
+                <code class="tag green">TEXT_CLIPPED</code>
+                <p>Text is cut off inside a control that clips it: a Label or button with Clip Text on, or a RichTextLabel that does not scroll. The report says which direction it is cut.</p>
+                <p class="hint"><strong>First look at:</strong> the content's font size and wrapping, the control's minimum size, and whether the text should trim with an ellipsis instead.</p>
               </li>
             </ul>
 
@@ -143,17 +153,97 @@
               <p><strong>Quick tip:</strong> when <code>OVERFLOW</code> points at a bar or panel, check the parent's size and the child's anchors first. Offsets are usually the last thing you need to touch.</p>
             </div>
 
-            <h2 id="overlap">Quieting intentional overlaps</h2>
-            <p>Some controls are supposed to overlap: a notification badge on an icon, a glow layer behind a button, decorative art on a panel. You do not need to fix those. Add the overlapping control to the <code>sceneguard_ignore_overlap</code> group in Godot's <strong>Node &rarr; Groups</strong> panel.</p>
-            <p>SceneGuard then leaves that control out of overlap checks. Overflow, offscreen, and size checks still run on it. You can also do this from code with <code>add_to_group("sceneguard_ignore_overlap")</code>.</p>
-            <p>Containers and controls with visible child controls are already skipped by the overlap check, so layout wrappers do not flood your results.</p>
+            <h2 id="click-blocked">When a click is blocked</h2>
+            <p>A cover panel left on top is a common bug: the button is in the tree and looks fine in the editor, but clicks never reach it. <code>CLICK_BLOCKED</code> reports the controls where that happens at their center.</p>
+            <div class="snippet" data-label="Result">
+              <pre><code><span class="tok-p">{</span>
+  <span class="tok-k">"code"</span><span class="tok-p">: </span><span class="tok-n">"CLICK_BLOCKED"</span><span class="tok-p">,</span>
+  <span class="tok-k">"path"</span><span class="tok-p">: </span><span class="tok-s">"UI/HUD/Campaign/CraftButton"</span><span class="tok-p">,</span>
+  <span class="tok-k">"blocked_by"</span><span class="tok-p">: </span><span class="tok-s">"UI/HUD/Campaign/DimLayer"</span><span class="tok-p">,</span>
+  <span class="tok-k">"point"</span><span class="tok-p">: [</span><span class="tok-n">812</span><span class="tok-p">, </span><span class="tok-n">604</span><span class="tok-p">]</span>
+<span class="tok-p">}</span></code></pre>
+              <button class="copy-btn" type="button" aria-label="Copy example CLICK_BLOCKED result">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <dl class="fields">
+              <div>
+                <dt><code>path</code></dt>
+                <dd>The interactive control whose center is covered. Buttons, and controls that can take keyboard focus, count as interactive.</dd>
+              </div>
+              <div>
+                <dt><code>blocked_by</code></dt>
+                <dd>The control that sits on top at that point and receives the click.</dd>
+              </div>
+              <div>
+                <dt><code>point</code></dt>
+                <dd>The sampled point in canvas coordinates. It is the center of the target's rect.</dd>
+              </div>
+            </dl>
+            <p>SceneGuard decides who is on top by draw order: CanvasLayer first, then effective <code>z_index</code>, then tree order. Hidden controls, disabled buttons, controls with <code>mouse_filter</code> set to Ignore, and anything clipped out by a parent's Clip Contents are skipped.</p>
+            <p>If the topmost control is a child of the target, it only blocks the click when a control on the way back up to the target has <code>mouse_filter</code> set to Stop. Otherwise the click bubbles to the target and there is nothing to report.</p>
+            <div class="callout">
+              <p><strong>One sample point:</strong> the center. A button with its middle covered but its edges clickable is still reported. If the cover is intentional, set <code>sceneguard_ignore</code> metadata to <code>CLICK_BLOCKED</code> on the target or on the blocking control.</p>
+            </div>
+
+            <h2 id="text-clipped">When text is cut off</h2>
+            <p><code>TEXT_CLIPPED</code> catches text that does not fit inside a control that clips it. That is usually a label whose box is too narrow, or a card description whose height was never updated when the text got longer.</p>
+            <div class="snippet" data-label="Result">
+              <pre><code><span class="tok-p">{</span>
+  <span class="tok-k">"code"</span><span class="tok-p">: </span><span class="tok-n">"TEXT_CLIPPED"</span><span class="tok-p">,</span>
+  <span class="tok-k">"path"</span><span class="tok-p">: </span><span class="tok-s">"UI/HUD/CrewPanel/ExecCard/Summary"</span><span class="tok-p">,</span>
+  <span class="tok-k">"rect"</span><span class="tok-p">: [</span><span class="tok-n">858</span><span class="tok-p">, </span><span class="tok-n">534</span><span class="tok-p">, </span><span class="tok-n">140</span><span class="tok-p">, </span><span class="tok-n">24</span><span class="tok-p">],</span>
+  <span class="tok-k">"content"</span><span class="tok-p">: [</span><span class="tok-n">212</span><span class="tok-p">, </span><span class="tok-n">24</span><span class="tok-p">],</span>
+  <span class="tok-k">"axes"</span><span class="tok-p">: </span><span class="tok-s">"x"</span>
+<span class="tok-p">}</span></code></pre>
+              <button class="copy-btn" type="button" aria-label="Copy example TEXT_CLIPPED result">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <dl class="fields">
+              <div>
+                <dt><code>rect</code></dt>
+                <dd><code>[x, y, width, height]</code> of the text control on screen.</dd>
+              </div>
+              <div>
+                <dt><code>content</code></dt>
+                <dd>The size the text needs, <code>[width, height]</code>, including padding and icons where relevant.</dd>
+              </div>
+              <div>
+                <dt><code>axes</code></dt>
+                <dd><code>x</code> means a line is too wide, <code>y</code> means lines run past the bottom, and <code>xy</code> means both.</dd>
+              </div>
+            </dl>
+            <ul class="plain">
+              <li><strong>Labels</strong> are checked when Clip Text is on, overrun behavior is No Trimming, and Max Lines Visible is 0. An unwrapped Label reports <code>x</code> when its longest line is wider than the box. A wrapped Label reports <code>y</code> when it has more lines than fit.</li>
+              <li><strong>RichTextLabel</strong> is skipped when Fit Content is on. With autowrap off, a line wider than the content area reports <code>x</code>. With scrolling off, content taller than the box reports <code>y</code>. Both give <code>xy</code>.</li>
+              <li><strong>Buttons, CheckBox, CheckButton, OptionButton, and MenuButton</strong> are checked when Clip Text is on with no overrun trimming. The measurement includes the text, any icon in the <code>icon</code> property, the built-in check or arrow icon, <code>h_separation</code>, and the widest stylebox margins across the normal, pressed, hover, focus, and disabled states.</li>
+            </ul>
+            <p>Overrun trimming, like an ellipsis, means the cut is intentional, so those controls are skipped. Width and height comparisons allow 1px of rounding. SceneGuard measures the current layout; it does not know about fallback fonts or custom drawing.</p>
+
+            <h2 id="overlap">Quieting intentional overlaps and other findings</h2>
+            <p>Some controls are supposed to overlap: a notification badge on an icon, a glow layer behind a button, decorative art on a panel. The overlap check already skips containers and controls with visible <code>Control</code> children. It also skips a leaf control that cannot take clicks: one that is not interactive and has <code>mouse_filter</code> set to Ignore. A decorative drawing or plain label over a button is not reported, and it does not block clicks either.</p>
+            <p>Interactive controls and leaves with Stop or Pass are still reported when they overlap. You do not need to fix intentional ones. Add the overlapping control to the <code>sceneguard_ignore_overlap</code> group in Godot's <strong>Node &rarr; Groups</strong> panel, or call <code>add_to_group("sceneguard_ignore_overlap")</code> from code. SceneGuard then leaves that control out of overlap checks. Overflow, offscreen, size, click, and text checks still run on it.</p>
+            <p>For finer control, use node metadata. Select the node, scroll to <strong>Metadata</strong> in the Inspector, choose <strong>Add Metadata</strong>, and enter <code>sceneguard_ignore</code>. Set it to one code like <code>OVERLAP</code>, or to an array of codes like <code>["OVERLAP", "TEXT_CLIPPED"]</code>. Matching ignores case and only silences the listed codes. This works for every issue code. For pair findings (<code>OVERLAP</code> and <code>CLICK_BLOCKED</code>), metadata on either control is enough.</p>
+            <div class="snippet" data-label="GDScript">
+              <pre><code><span class="tok-k">func</span> _ready() -&gt; <span class="tok-k">void</span>:
+    set_meta(<span class="tok-s">"sceneguard_ignore"</span>, [<span class="tok-s">"OVERLAP"</span>, <span class="tok-s">"TEXT_CLIPPED"</span>])</code></pre>
+              <button class="copy-btn" type="button" aria-label="Copy ignore metadata example">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
 
             <h2 id="limits">Limits and blind spots</h2>
             <div class="callout warn">
               <p><strong>Huge scenes hit a safety cap.</strong> The overlap check compares sibling pairs and stops after 100,000 pairs. When that happens, <code>stats.truncated</code> is <code>true</code>, so you know the list may be missing something.</p>
             </div>
             <ul class="plain">
-              <li><strong>Overflow has a 1px margin.</strong> A child that sticks out by a single pixel is ignored, which keeps rounding noise out of your results.</li>
+              <li><strong>1px of rounding is allowed.</strong> Overflow and text size checks pass when the difference is 1px or less, and overlapping siblings need to share more than a 1px by 1px area.</li>
+              <li><strong>Click blocking samples one point.</strong> It uses the center of each interactive control, so a control can be reported even if its edges are still clickable.</li>
+              <li><strong>Text measuring is an estimate.</strong> Fonts, fallback glyphs, theme overrides, and custom drawing can make the rendered result differ slightly from the measured size.</li>
               <li><strong>It checks the current layout, not every window size.</strong> Resize the game and run the audit again at the sizes that matter to you.</li>
               <li><strong>It is structural, not a style review.</strong> SceneGuard does not judge colors, fonts, contrast, animation, or whether something looks good.</li>
             </ul>
@@ -174,8 +264,10 @@
         <aside class="toc" aria-label="On this page">
           <p class="toc-title">On this page</p>
           <nav>
-            <a href="#codes">The four layout codes</a>
+            <a href="#codes">The six layout codes</a>
             <a href="#example">Example: overflowing bar</a>
+            <a href="#click-blocked">Blocked clicks</a>
+            <a href="#text-clipped">Clipped text</a>
             <a href="#overlap">Intentional overlaps</a>
             <a href="#limits">Limits and blind spots</a>
           </nav>

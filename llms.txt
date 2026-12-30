@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-> SceneGuard MCP checks Godot 4 scenes for UI layout problems, broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It only reports issues; it does not edit your project.
+> SceneGuard MCP checks Godot 4 scenes for UI layout problems (including covered clicks and clipped text), broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It only reports issues; it does not edit your project.
 
 ## Facts
 
@@ -47,9 +47,11 @@ Options: `checks` (`layout`, `signals`, `paths`), `depth` (0-64, default 16), `m
 
 ## Issue codes
 
-- layout: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`
+- layout: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`, `CLICK_BLOCKED`, `TEXT_CLIPPED`
 - signals: `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD`
 - paths: `BAD_NODE_PATH`
+
+`CLICK_BLOCKED` has `path`, `blocked_by`, and `point`: an interactive control's center is covered by another control that takes the click. `TEXT_CLIPPED` has `path`, `rect`, `content` (measured width and height), and `axes` (`x`, `y`, or `xy`): a Label or button with `clip_text` enabled and no overrun trimming, or a non-scrolling RichTextLabel, is too small for its text.
 
 ## Error codes
 
@@ -57,12 +59,14 @@ Options: `checks` (`layout`, `signals`, `paths`), `depth` (0-64, default 16), `m
 
 ## Limitations
 
-- Needs a live Godot 4 project; there is no offline `.tscn` parser.
+- Needs a live Godot 4.3+ project; there is no offline `.tscn` parser. Tested on Godot 4.3, 4.4, and 4.8.
 - UI built in GDScript only shows up in runtime audits.
-- `OVERLAP` can flag intentional overlays. Add the control to the `sceneguard_ignore_overlap` group to skip it in overlap checks.
+- `OVERLAP` skips containers, controls with visible Control children, and non-interactive leaf controls set to `mouse_filter` Ignore. Interactive overlaps and leaves with Stop or Pass are reported. Add a control to the `sceneguard_ignore_overlap` group to skip it in overlap checks.
+- Any node can set `sceneguard_ignore` metadata to one code (`"OVERLAP"`) or an array (`["OVERLAP", "TEXT_CLIPPED"]`), case-insensitively, to silence only those codes. For `OVERLAP` and `CLICK_BLOCKED`, either participant can set it.
 - Overlap checks stop after 100,000 sibling pairs and set `stats.truncated` when the limit is reached.
+- `CLICK_BLOCKED` samples the target's center only, using draw order (`CanvasLayer`, effective `z_index`, tree order), clip regions, and mouse filters. Disabled, hidden, and Ignore targets are skipped.
+- `TEXT_CLIPPED` tolerates 1px of rounding and is an estimate based on the control's font, theme icons, and stylebox margins.
 - Structural checks only: no visual design review, multi-resolution testing, or gameplay, animation, rendering, and performance checks.
-- Tested on Godot 4.8.
 - Exported release builds disable the runtime bridge unless `SCENEGUARD_ENABLE_RUNTIME=1`.
 
 ## Links

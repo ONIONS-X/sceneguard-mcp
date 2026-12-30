@@ -1,7 +1,7 @@
 {
   "name": "sceneguard-mcp",
-  "version": "0.3.2",
-  "description": "Check Godot 4 UI layout, signal connections, and NodePaths in the editor or running game.",
+  "version": "0.4.0",
+  "description": "Check Godot 4 UI layout, clipped text, covered clicks, signal connections, and NodePaths in the editor or running game.",
   "license": "MIT",
   "author": "ONIONS-X",
   "homepage": "https://onions-x.github.io/sceneguard-mcp/",

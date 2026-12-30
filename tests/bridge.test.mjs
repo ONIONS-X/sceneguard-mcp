@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { WebSocket, WebSocketServer } from "ws";
 import { GodotBridge } from "../dist/bridge.js";
-import { AuditSceneInputSchema } from "../dist/schema.js";
+import { AuditSceneInputSchema, isAuditResponseMessage } from "../dist/schema.js";
 
 const BASE_INPUT = {
   root: "scene",
@@ -339,6 +339,101 @@ test("oversized WebSocket frames are rejected", async () => {
     const res = await bridge.audit(BASE_INPUT);
     assert.equal(res.ok, false);
     assert.equal(res.error.code, "NO_CONNECTION");
+  });
+});
+
+test("successful audit accepts CLICK_BLOCKED and TEXT_CLIPPED issues", async () => {
+  await withBridge(17613, async (bridge, port) => {
+    const ws = await openGodot(port, { project: "MyGame" });
+    const issues = [
+      { code: "CLICK_BLOCKED", path: "UI/Button", blocked_by: "UI/Overlay", point: [70, 40] },
+      { code: "TEXT_CLIPPED", path: "UI/Label", rect: [10, 10, 70, 23], content: [220, 23], axes: "x" },
+      { code: "TEXT_CLIPPED", path: "UI/Rich", rect: [10, 40, 120, 40], content: [79, 138], axes: "y" },
+    ];
+    onAuditRequest(ws, (msg) => {
+      ws.send(
+        JSON.stringify(
+          okResponse(msg, {
+            issues,
+            stats: { scanned: 3, issues: issues.length, truncated: false, checks: msg.checks },
+          }),
+        ),
+      );
+    });
+    try {
+      const res = await bridge.audit(BASE_INPUT);
+      assert.equal(res.ok, true);
+      assert.deepEqual(
+        res.issues.map((issue) => issue.code),
+        ["CLICK_BLOCKED", "TEXT_CLIPPED", "TEXT_CLIPPED"],
+      );
+      assert.equal(res.issues[0].blocked_by, "UI/Overlay");
+      assert.equal(res.issues[2].axes, "y");
+    } finally {
+      await closeWs(ws);
+    }
+  });
+});
+
+test("malformed CLICK_BLOCKED or TEXT_CLIPPED issue returns BAD_RESPONSE", async () => {
+  const base = {
+    type: "audit_result",
+    id: "sg-1",
+    ok: true,
+    result: {
+      root: "res://main.tscn",
+      source: "scene",
+      stats: { scanned: 1, issues: 1, truncated: false, checks: ["layout"] },
+    },
+  };
+  const withIssue = (issue) => ({
+    ...base,
+    result: { ...base.result, issues: [issue] },
+  });
+  assert.equal(
+    isAuditResponseMessage(withIssue({ code: "CLICK_BLOCKED", path: "UI/Button", blocked_by: "UI/Overlay", point: [70, 40] })),
+    true,
+  );
+  assert.equal(
+    isAuditResponseMessage(withIssue({ code: "CLICK_BLOCKED", path: "UI/Button", point: [70, 40] })),
+    false,
+  );
+  assert.equal(
+    isAuditResponseMessage(withIssue({ code: "CLICK_BLOCKED", path: "UI/Button", blocked_by: "UI/Overlay", point: [70] })),
+    false,
+  );
+  assert.equal(
+    isAuditResponseMessage(withIssue({ code: "TEXT_CLIPPED", path: "UI/Label", rect: [0, 0, 70, 23], content: [220, 23], axes: "x" })),
+    true,
+  );
+  assert.equal(
+    isAuditResponseMessage(withIssue({ code: "TEXT_CLIPPED", path: "UI/Label", rect: [0, 0, 70, 23], content: [220, 23], axes: "z" })),
+    false,
+  );
+  assert.equal(
+    isAuditResponseMessage(withIssue({ code: "TEXT_CLIPPED", path: "UI/Label", rect: [0, 0, 70, 23], axes: "x" })),
+    false,
+  );
+
+  await withBridge(17614, async (bridge, port) => {
+    const ws = await openGodot(port, { project: "MyGame" });
+    onAuditRequest(ws, (msg) => {
+      ws.send(
+        JSON.stringify(
+          okResponse(msg, {
+            issues: [{ code: "CLICK_BLOCKED", path: "UI/Button", blocked_by: "UI/Overlay" }],
+            stats: { scanned: 1, issues: 1, truncated: false, checks: msg.checks },
+          }),
+        ),
+      );
+    });
+    try {
+      const res = await bridge.audit(BASE_INPUT);
+      assert.equal(res.ok, false);
+      assert.equal(res.error.code, "BAD_RESPONSE");
+    } finally {
+      await closeWs(ws);
+    }
   });
 });
 

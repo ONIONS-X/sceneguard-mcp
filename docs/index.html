@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SceneGuard MCP - Find what broke in your Godot UI</title>
-  <meta name="description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.">
+  <meta name="description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems like covered buttons and clipped text, plus broken signals and missing NodePaths, in the editor or live game.">
   <meta name="author" content="ONIONS-X">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#050a14">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SceneGuard MCP">
   <meta property="og:title" content="SceneGuard MCP - Find what broke in your Godot UI">
-  <meta property="og:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.">
+  <meta property="og:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems like covered buttons and clipped text, plus broken signals and missing NodePaths, in the editor or live game.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="SceneGuard MCP: Find what broke in your Godot UI.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SceneGuard MCP - Find what broke in your Godot UI">
-  <meta name="twitter:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.">
+  <meta name="twitter:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems like covered buttons and clipped text, plus broken signals and missing NodePaths, in the editor or live game.">
   <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
 
   <script type="application/ld+json">
@@ -36,7 +36,7 @@
         "alternateName": "sceneguard-mcp",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "description": "Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, broken signals, and missing NodePaths in the editor or live game.",
+        "description": "Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, including covered buttons and clipped text, plus broken signals and missing NodePaths in the editor or live game.",
         "url": "https://onions-x.github.io/sceneguard-mcp/",
         "codeRepository": "https://github.com/ONIONS-X/sceneguard-mcp",
         "programmingLanguage": ["TypeScript", "GDScript"],
@@ -63,8 +63,13 @@
           },
           {
             "@type": "Question",
+            "name": "What do CLICK_BLOCKED and TEXT_CLIPPED check?",
+            "acceptedAnswer": { "@type": "Answer", "text": "CLICK_BLOCKED reports a visible, enabled interactive control whose center is covered by another control that would receive the click. TEXT_CLIPPED reports text that is cut off in a Label or button with clip_text enabled, or in a non-scrolling RichTextLabel. Both run as part of the layout check." }
+          },
+          {
+            "@type": "Question",
             "name": "Which Godot versions and MCP clients are supported?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Godot 4.x (tested on 4.8) and Node.js 20 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8) and Node.js 20 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code." }
           }
         ]
       }
@@ -1129,7 +1134,7 @@
         <div class="hero-copy">
           <div class="eyebrow">Read-only MCP server for Godot 4</div>
           <h1>Find what broke<br><span class="grad">in your Godot UI.</span></h1>
-          <p class="lead">SceneGuard is an MCP server for Godot 4. Your agent calls one tool, <code>audit_scene</code>, and gets back exact node paths for overflowing controls, dead signal connections, and missing NodePaths, in the editor or the running game.</p>
+          <p class="lead">SceneGuard is an MCP server for Godot 4. Your agent calls one tool, <code>audit_scene</code>, and gets back exact node paths for overflowing controls, covered buttons, clipped text, dead signal connections, and missing NodePaths, in the editor or the running game.</p>
 
           <div class="install-line">
             <code><span class="dollar">$</span>npx -y sceneguard-mcp install-addon "D:/YourGame"</code>
@@ -1146,7 +1151,7 @@
           </div>
 
           <div class="hero-meta">
-            <span><i></i>Godot 4.x, tested on 4.8</span>
+            <span><i></i>Godot 4.3+, tested through 4.8</span>
             <span><i></i>Node 20+</span>
             <span><i></i>MIT</span>
             <span><i></i>OpenCode, Claude, Cursor, VS Code</span>
@@ -1201,7 +1206,7 @@
       <div class="wrap">
         <div class="stat-band reveal">
           <div class="stat"><strong>1 tool</strong><span><code>audit_scene</code>, read-only</span></div>
-          <div class="stat"><strong>7 checks</strong><span>layout, signals, node paths</span></div>
+          <div class="stat"><strong>9 issue codes</strong><span>layout, signals, node paths</span></div>
           <div class="stat"><strong>0 edits</strong><span>no scene or file writes</span></div>
           <div class="stat"><strong>127.0.0.1</strong><span>local bridge, no telemetry</span></div>
         </div>
@@ -1240,12 +1245,14 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
             </div>
             <h3>Layout</h3>
-            <p>Checks visible Control nodes for children outside their parent, overlapping siblings, controls fully offscreen, and zero or negative sizes. Containers and controls with visible Control children are skipped for overlap checks.</p>
+            <p>Checks visible Control nodes for children outside their parent, overlapping siblings, controls fully offscreen, zero or negative sizes, interactive controls covered at their center, and text clipped by a Label, RichTextLabel, or button.</p>
             <div class="codes">
               <span class="code-pill">OVERFLOW</span>
               <span class="code-pill pink">OVERLAP</span>
               <span class="code-pill mint">OFFSCREEN</span>
               <span class="code-pill amber">NEG_SIZE</span>
+              <span class="code-pill pink">CLICK_BLOCKED</span>
+              <span class="code-pill amber">TEXT_CLIPPED</span>
             </div>
           </article>
 
@@ -1280,7 +1287,7 @@
         <div class="section-head reveal">
           <p class="kicker">Install</p>
           <h2>How to set it up</h2>
-          <p>You need Godot 4.x, Node.js 20 or newer, and an MCP client that supports a local stdio server.</p>
+          <p>You need Godot 4.3 or newer, Node.js 20 or newer, and an MCP client that supports a local stdio server.</p>
         </div>
 
         <div class="install-grid">
@@ -1497,9 +1504,9 @@
               <span class="guide-num">02</span>
             </div>
             <h3>Read a Godot UI audit</h3>
-            <p>What overflow, overlap, offscreen, and size findings mean, and how to quiet intentional ones.</p>
+            <p>What the six layout codes mean, from overflow and overlap to blocked clicks and clipped text, and how to quiet intentional findings.</p>
             <div class="guide-foot">
-              <span>4 codes &middot; 3 min</span>
+              <span>6 codes &middot; 4 min</span>
               <span class="guide-link">Read guide <span class="guide-arrow" aria-hidden="true">&rarr;</span></span>
             </div>
           </a>
@@ -1546,8 +1553,22 @@
             <div class="note-item">
               <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
               <div>
-                <strong>Overlap is a heuristic</strong>
-                <p>A button over a decorative image may be flagged. Add the control to the <code>sceneguard_ignore_overlap</code> group in Godot to skip it. Each audit checks up to 100,000 sibling pairs; larger scans report <code>truncated: true</code>.</p>
+                <strong>Overlaps that can collide are flagged</strong>
+                <p>Interactive controls and leaves with Stop or Pass are reported when they overlap, while decorative leaves set to Ignore are skipped. Add a control to the <code>sceneguard_ignore_overlap</code> group to quiet an intentional one. Each audit checks up to 100,000 sibling pairs; larger scans report <code>truncated: true</code>.</p>
+              </div>
+            </div>
+            <div class="note-item">
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12l-8 8-9-9V4h7l10 8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
+              <div>
+                <strong>Silence one code on one node</strong>
+                <p>Add metadata named <code>sceneguard_ignore</code> to a node in the Inspector. Set it to one code like <code>OVERLAP</code> or a list like <code>["OVERLAP", "TEXT_CLIPPED"]</code>. Matching ignores case and only skips the listed codes. For <code>OVERLAP</code> and <code>CLICK_BLOCKED</code>, metadata on either control is enough.</p>
+              </div>
+            </div>
+            <div class="note-item">
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/></svg></span>
+              <div>
+                <strong>Clicks and text are sampled simply</strong>
+                <p><code>CLICK_BLOCKED</code> tests the center of each visible interactive control against the topmost control under that point. <code>TEXT_CLIPPED</code> measures controls that clip on purpose. Both are estimates, so look at the scene in Godot and try the window sizes you care about.</p>
               </div>
             </div>
             <div class="note-item">
@@ -1580,8 +1601,12 @@
               <p>Yes. Enable the <code>SceneGuardRuntime</code> autoload, run the game, and audit with <code>root: "running"</code>. It keeps working while the game is paused.</p>
             </details>
             <details>
+              <summary>What do CLICK_BLOCKED and TEXT_CLIPPED check?</summary>
+              <p><code>CLICK_BLOCKED</code> reports a visible, enabled interactive control whose center is covered by another control that would receive the click. <code>TEXT_CLIPPED</code> reports text that is cut off in a Label or button with Clip Text enabled, or in a non-scrolling RichTextLabel. Both run as part of the layout check.</p>
+            </details>
+            <details>
               <summary>Which Godot versions and MCP clients are supported?</summary>
-              <p>Godot 4.x (tested on 4.8) and Node.js 20 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code.</p>
+              <p>Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8) and Node.js 20 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code.</p>
             </details>
           </div>
         </div>
@@ -1604,7 +1629,7 @@
             <a class="btn primary" href="guides/install.html">Read the install guide</a>
             <a class="btn" href="https://github.com/ONIONS-X/sceneguard-mcp">Star on GitHub</a>
           </div>
-          <p class="cta-meta">Godot 4.x &middot; Node 20+ &middot; MIT &middot; Works with OpenCode, Claude, Cursor, and VS Code</p>
+          <p class="cta-meta">Godot 4.3+ &middot; Node 20+ &middot; MIT &middot; Works with OpenCode, Claude, Cursor, and VS Code</p>
         </div>
       </div>
     </section>

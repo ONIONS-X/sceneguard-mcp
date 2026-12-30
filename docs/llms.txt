@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-> SceneGuard checks Godot 4 scenes for UI layout problems, broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It reports issues; it does not edit your project.
+> SceneGuard checks Godot 4 scenes for UI layout problems (including covered clicks and clipped text), broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It reports issues; it does not edit your project.
 
 Canonical site: https://onions-x.github.io/sceneguard-mcp/
 Guides: https://onions-x.github.io/sceneguard-mcp/guides/
@@ -14,14 +14,16 @@ License: MIT
 ## Guides
 
 - [Install SceneGuard](https://onions-x.github.io/sceneguard-mcp/guides/install.html): add the Godot addon and configure an MCP client.
-- [Read layout findings](https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html): understand overflow, overlap, offscreen, and size checks.
+- [Read layout findings](https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html): understand the six layout codes, from overflow and overlap to blocked clicks and clipped text.
 - [Use an AI agent workflow](https://onions-x.github.io/sceneguard-mcp/guides/agent-workflow.html): audit, review, fix, and recheck.
 
 ## What it checks
 
-- layout: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE` on visible Control nodes
+- layout: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`, `CLICK_BLOCKED`, `TEXT_CLIPPED` on visible Control nodes
 - signals: `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD`
 - paths: `BAD_NODE_PATH` on script-level NodePath properties
+
+`CLICK_BLOCKED` reports an interactive control whose center is covered (`path`, `blocked_by`, `point`). `TEXT_CLIPPED` reports clipped text (`path`, `rect`, `content`, `axes` of `x`, `y`, or `xy`).
 
 ## Install
 
@@ -48,8 +50,11 @@ Use `root: "scene"` for the scene open in the editor and `root: "running"` for t
 
 - Structural checks only. SceneGuard does not review visual design or test multiple resolutions.
 - It does not inspect gameplay logic, animations, rendering, or performance.
-- Add intentional overlay controls to the `sceneguard_ignore_overlap` group to skip them in overlap checks.
+- `OVERLAP` skips containers, controls with visible Control children, and non-interactive leaf controls set to `mouse_filter` Ignore. Add intentional overlays to the `sceneguard_ignore_overlap` group to skip them in overlap checks.
+- Any node can set `sceneguard_ignore` metadata to one code (`"OVERLAP"`) or an array of codes, case-insensitively, to silence only those codes. For `OVERLAP` and `CLICK_BLOCKED`, either participant can set it.
 - Overlap checks stop after 100,000 sibling pairs and set `stats.truncated` when the limit is reached.
+- `CLICK_BLOCKED` samples the target's center only, and `TEXT_CLIPPED` is measured from fonts, theme icons, and stylebox margins with 1px of rounding tolerance.
+- Tested on Godot 4.3, 4.4, and 4.8.
 
 ## Links
 

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "0.3.2"
+const VERSION := "0.4.0"
 const PORT := 6550
 const HOST := "127.0.0.1"
 const RECONNECT_SEC := 1.0
@@ -161,7 +161,7 @@ static func _rect_arr(r: Rect2) -> Array:
 
 static func _issue_key(issue: Dictionary) -> String:
 	var parts: Array[String] = []
-	for key in ["code", "path", "with", "parent", "prop", "signal", "method"]:
+	for key in ["code", "path", "with", "blocked_by", "parent", "prop", "signal", "method"]:
 		parts.append(str(issue.get(key, "")))
 	return "|".join(parts)
 
@@ -182,6 +182,31 @@ static func _dedupe(issues: Array[Dictionary]) -> Array[Dictionary]:
 static func _is_visible_control(node: Node) -> bool:
 	return node is Control and node.is_inside_tree() and (node as Control).is_visible_in_tree()
 
+static func _is_interactive(ctrl: Control) -> bool:
+	if ctrl is BaseButton:
+		return true
+	return ctrl.focus_mode != Control.FOCUS_NONE
+
+static func _is_inert_decoration(ctrl: Control) -> bool:
+	# Non-interactive leaves that opt out of mouse handling (for example a Label
+	# on a panel or a decorative drawing Control over a button) cannot take
+	# clicks, so their overlaps with siblings are intentional layering.
+	if _is_interactive(ctrl):
+		return false
+	return ctrl.mouse_filter == Control.MOUSE_FILTER_IGNORE
+
+static func _is_ignored(node: Node, code: String) -> bool:
+	if not node.has_meta("sceneguard_ignore"):
+		return false
+	var raw = node.get_meta("sceneguard_ignore")
+	if raw is String:
+		return str(raw).strip_edges().to_upper() == code
+	if raw is Array or raw is PackedStringArray:
+		for item in raw:
+			if str(item).strip_edges().to_upper() == code:
+				return true
+	return false
+
 static func _is_overlap_candidate(node: Node) -> bool:
 	# Avoid false positives from containers/backgrounds that intentionally contain or
 	# underlay other visible controls; compare only leaf-like visible controls.
@@ -196,6 +221,10 @@ static func _is_overlap_candidate(node: Node) -> bool:
 	for child in node.get_children():
 		if _is_visible_control(child):
 			return false
+	# Inert decoration (for example a Label sitting on a Panel or a custom drawn
+	# overlay with mouse_filter IGNORE) is intentional layering, not a layout bug.
+	if _is_inert_decoration(node as Control):
+		return false
 	return true
 
 static func _check_layout(nodes: Array[Dictionary], issues: Array[Dictionary], max_issues: int) -> bool:
@@ -212,24 +241,26 @@ static func _check_layout(nodes: Array[Dictionary], issues: Array[Dictionary], m
 
 		# NEG_SIZE first; zero-area rects have awkward intersection semantics.
 		if rect.size.x <= 0 or rect.size.y <= 0:
-			issues.append({
-				"code": "NEG_SIZE",
-				"path": rel,
-				"rect": _rect_arr(rect),
-			})
-			if issues.size() >= max_issues:
-				return true
+			if not _is_ignored(node, "NEG_SIZE"):
+				issues.append({
+					"code": "NEG_SIZE",
+					"path": rel,
+					"rect": _rect_arr(rect),
+				})
+				if issues.size() >= max_issues:
+					return true
 
 		var outside := rect.position.x + rect.size.x <= 0 or rect.position.y + rect.size.y <= 0 or rect.position.x >= vp.x or rect.position.y >= vp.y
 		if outside:
-			issues.append({
-				"code": "OFFSCREEN",
-				"path": rel,
-				"rect": _rect_arr(rect),
-				"vp": [int(round(vp.x)), int(round(vp.y))],
-			})
-			if issues.size() >= max_issues:
-				return true
+			if not _is_ignored(node, "OFFSCREEN"):
+				issues.append({
+					"code": "OFFSCREEN",
+					"path": rel,
+					"rect": _rect_arr(rect),
+					"vp": [int(round(vp.x)), int(round(vp.y))],
+				})
+				if issues.size() >= max_issues:
+					return true
 
 		var parent := ctrl.get_parent()
 		if parent is Control and (parent as Control).is_visible_in_tree():
@@ -240,17 +271,21 @@ static func _check_layout(nodes: Array[Dictionary], issues: Array[Dictionary], m
 			var right := int(round((rect.position.x + rect.size.x) - (prect.position.x + prect.size.x)))
 			var bottom := int(round((rect.position.y + rect.size.y) - (prect.position.y + prect.size.y)))
 			if left > 1 or top > 1 or right > 1 or bottom > 1:
-				issues.append({
-					"code": "OVERFLOW",
-					"path": rel,
-					"parent": _rel_path_for_parent(entry, nodes),
-					"overflow": [maxi(left, 0), maxi(top, 0), maxi(right, 0), maxi(bottom, 0)],
-					"clipped": bool(pctrl.clip_contents),
-					"rect": _rect_arr(rect),
-					"parent_rect": _rect_arr(prect),
-				})
-				if issues.size() >= max_issues:
-					return true
+				if not _is_ignored(node, "OVERFLOW"):
+					issues.append({
+						"code": "OVERFLOW",
+						"path": rel,
+						"parent": _rel_path_for_parent(entry, nodes),
+						"overflow": [maxi(left, 0), maxi(top, 0), maxi(right, 0), maxi(bottom, 0)],
+						"clipped": bool(pctrl.clip_contents),
+						"rect": _rect_arr(rect),
+						"parent_rect": _rect_arr(prect),
+					})
+					if issues.size() >= max_issues:
+						return true
+
+		if _check_text_clipped(ctrl, rel, issues, max_issues):
+			return true
 
 	# Pairwise sibling overlap, grouped by parent in tree order, candidates only.
 	var groups: Dictionary = {}
@@ -290,6 +325,8 @@ static func _check_layout(nodes: Array[Dictionary], issues: Array[Dictionary], m
 				var b_node: Node = b_entry["node"]
 				if not (b_node is Control):
 					continue
+				if _is_ignored(a_node, "OVERLAP") or _is_ignored(b_node, "OVERLAP"):
+					continue
 				var b_rect := (b_node as Control).get_global_rect()
 				var inter := a_rect.intersection(b_rect)
 				if inter.size.x > 1 and inter.size.y > 1:
@@ -303,7 +340,307 @@ static func _check_layout(nodes: Array[Dictionary], issues: Array[Dictionary], m
 					})
 					if issues.size() >= max_issues:
 						return true
+
+	if _check_click_blocked(nodes, issues, max_issues):
+		return true
 	return false
+
+# ---------------------------------------------------------------------------
+# Text clipping
+# ---------------------------------------------------------------------------
+
+static func _label_font(label: Label) -> Font:
+	if label.label_settings != null and label.label_settings.font != null:
+		return label.label_settings.font
+	return label.get_theme_font("font")
+
+static func _label_font_size(label: Label) -> int:
+	if label.label_settings != null:
+		return label.label_settings.font_size
+	return label.get_theme_font_size("font_size")
+
+static func _style_margins(ctrl: Control, style_name: String) -> Vector2:
+	var style := ctrl.get_theme_stylebox(style_name)
+	if style == null:
+		return Vector2.ZERO
+	return Vector2(
+		style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT),
+		style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM),
+	)
+
+static func _max_line_width(font: Font, font_size: int, text: String) -> float:
+	var max_w := 0.0
+	for raw_line in text.split("\n"):
+		var line := str(raw_line)
+		if line == "":
+			continue
+		var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		max_w = maxf(max_w, w)
+	return max_w
+
+static func _check_text_clipped(ctrl: Control, rel: String, issues: Array[Dictionary], max_issues: int) -> bool:
+	if _is_ignored(ctrl, "TEXT_CLIPPED"):
+		return false
+	var rect := ctrl.get_global_rect()
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return false
+
+	if ctrl is RichTextLabel:
+		var rich := ctrl as RichTextLabel
+		if rich.text == "" or rich.fit_content:
+			return false
+		var margins := _style_margins(rich, "normal")
+		var avail_w := rect.size.x - margins.x
+		var avail_h := rect.size.y - margins.y
+		var content_w := float(rich.get_content_width())
+		var content_h := float(rich.get_content_height())
+		var clipped_x := rich.autowrap_mode == TextServer.AUTOWRAP_OFF and content_w > avail_w + 1.0
+		var clipped_y := not rich.scroll_active and content_h > avail_h + 1.0
+		if clipped_x or clipped_y:
+			var axes := "xy" if clipped_x and clipped_y else ("x" if clipped_x else "y")
+			issues.append({
+				"code": "TEXT_CLIPPED",
+				"path": rel,
+				"rect": _rect_arr(rect),
+				"content": [int(ceil(content_w + margins.x)), int(ceil(content_h + margins.y))],
+				"axes": axes,
+			})
+			return issues.size() >= max_issues
+		return false
+
+	if ctrl is Label:
+		var label := ctrl as Label
+		if label.text == "" or not label.clip_text:
+			return false
+		if label.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
+			return false
+		if label.max_lines_visible > 0:
+			return false
+		var font := _label_font(label)
+		if font == null:
+			return false
+		var font_size := _label_font_size(label)
+		var margins := _style_margins(label, "normal")
+		if label.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			# Wrapped labels only clip vertically: text wraps to the control's
+			# width, and lines past the bottom edge are cut off.
+			var total_lines := label.get_line_count()
+			var visible_lines := label.get_visible_line_count()
+			if total_lines > visible_lines:
+				var line_h := font.get_height(font_size) + float(label.get_theme_constant("line_spacing"))
+				issues.append({
+					"code": "TEXT_CLIPPED",
+					"path": rel,
+					"rect": _rect_arr(rect),
+					"content": [int(ceil(maxf(rect.size.x - margins.x, 0.0))), int(ceil(total_lines * line_h + margins.y))],
+					"axes": "y",
+				})
+				return issues.size() >= max_issues
+			return false
+		var text_w := _max_line_width(font, font_size, label.text)
+		var avail_w := rect.size.x - margins.x
+		if text_w > avail_w + 1.0:
+			var content_h := maxf(float(label.get_minimum_size().y), font.get_height(font_size))
+			issues.append({
+				"code": "TEXT_CLIPPED",
+				"path": rel,
+				"rect": _rect_arr(rect),
+				"content": [int(ceil(text_w + margins.x)), int(ceil(content_h + margins.y))],
+				"axes": "x",
+			})
+			return issues.size() >= max_issues
+		return false
+
+	if ctrl is BaseButton:
+		var btn := ctrl as BaseButton
+		var text_value = btn.get("text")
+		var text := str(text_value) if text_value != null else ""
+		var clip_value = btn.get("clip_text")
+		if text == "" or clip_value == null or not bool(clip_value):
+			return false
+		var overrun_value = btn.get("text_overrun_behavior")
+		var overrun := int(overrun_value) if overrun_value != null else TextServer.OVERRUN_NO_TRIMMING
+		if overrun != TextServer.OVERRUN_NO_TRIMMING:
+			return false
+		var font := btn.get_theme_font("font")
+		if font == null:
+			return false
+		var font_size := btn.get_theme_font_size("font_size")
+		var text_w := _max_line_width(font, font_size, text)
+		var h_sep := float(btn.get_theme_constant("h_separation"))
+		var icon_value = btn.get("icon")
+		if icon_value is Texture2D and not (icon_value as Texture2D).get_size().is_equal_approx(Vector2.ZERO):
+			text_w += (icon_value as Texture2D).get_size().x + h_sep
+		# CheckBox/CheckButton and OptionButton/MenuButton reserve theme icons next
+		# to the text even when the icon property is empty.
+		if btn is CheckBox or btn is CheckButton:
+			var check_icon := btn.get_theme_icon("checked")
+			if check_icon != null:
+				text_w += check_icon.get_width() + h_sep
+		elif btn is OptionButton or btn is MenuButton:
+			var arrow_icon := btn.get_theme_icon("arrow")
+			if arrow_icon != null:
+				text_w += arrow_icon.get_width() + h_sep
+		var margins := Vector2.ZERO
+		for style_name in ["normal", "pressed", "hover", "focus", "disabled"]:
+			var m := _style_margins(btn, style_name)
+			margins.x = maxf(margins.x, m.x)
+			margins.y = maxf(margins.y, m.y)
+		var avail_w := rect.size.x - margins.x
+		if text_w > avail_w + 1.0:
+			issues.append({
+				"code": "TEXT_CLIPPED",
+				"path": rel,
+				"rect": _rect_arr(rect),
+				"content": [int(ceil(text_w + margins.x)), int(ceil(float(btn.get_minimum_size().y)))],
+				"axes": "x",
+			})
+			return issues.size() >= max_issues
+		return false
+
+	return false
+
+# ---------------------------------------------------------------------------
+# Click blocking
+# ---------------------------------------------------------------------------
+
+static func _effective_z(ctrl: Control) -> int:
+	var z := 0
+	var cur: Node = ctrl
+	while cur is CanvasItem:
+		var item := cur as CanvasItem
+		z += item.z_index
+		if not item.z_as_relative:
+			break
+		cur = cur.get_parent()
+	return z
+
+static func _canvas_layer(ctrl: Control) -> int:
+	var cur := ctrl.get_parent()
+	while cur != null:
+		if cur is CanvasLayer:
+			return (cur as CanvasLayer).layer
+		cur = cur.get_parent()
+	return 0
+
+static func _draw_key(ctrl: Control, order: int) -> Array:
+	return [_canvas_layer(ctrl), _effective_z(ctrl), order]
+
+static func _draw_key_greater(a: Array, b: Array) -> bool:
+	if a[0] != b[0]:
+		return int(a[0]) > int(b[0])
+	if a[1] != b[1]:
+		return int(a[1]) > int(b[1])
+	return int(a[2]) > int(b[2])
+
+static func _point_clipped(ctrl: Control, point: Vector2, root: Node) -> bool:
+	var cur: Node = ctrl
+	while cur != null:
+		if cur is Control and (cur as Control).clip_contents:
+			if not (cur as Control).get_global_rect().has_point(point):
+				return true
+		if cur == root:
+			break
+		cur = cur.get_parent()
+	return false
+
+static func _check_click_blocked(nodes: Array[Dictionary], issues: Array[Dictionary], max_issues: int) -> bool:
+	if not nodes.is_empty() and (nodes[0]["node"] as Node).is_inside_tree():
+		var root_node: Node = nodes[0]["node"]
+		var root_vp = root_node.get_viewport()
+		if root_vp != null:
+			# Collect visible controls in draw order, within the same viewport.
+			var candidates: Array[Dictionary] = []
+			var order := 0
+			for entry in nodes:
+				var node: Node = entry["node"]
+				if not _is_visible_control(node):
+					order += 1
+					continue
+				var ctrl := node as Control
+				if ctrl.get_viewport() != root_vp:
+					order += 1
+					continue
+				var rect := ctrl.get_global_rect()
+				if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+					order += 1
+					continue
+				candidates.append({
+					"node": ctrl,
+					"path": str(entry["path"]),
+					"rect": rect,
+					"key": _draw_key(ctrl, order),
+					"entry": entry,
+				})
+				order += 1
+			# Topmost first: hit testing must stop at the front-most control.
+			candidates.sort_custom(func(a, b): return _draw_key_greater(a["key"], b["key"]))
+
+			# Walk targets from top to bottom; the final sort makes output order stable.
+			for target_entry in candidates:
+				if issues.size() >= max_issues:
+					return true
+				var target: Control = target_entry["node"]
+				if not _is_interactive(target):
+					continue
+				if target.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+					continue
+				if target is BaseButton and (target as BaseButton).disabled:
+					continue
+				if _is_ignored(target, "CLICK_BLOCKED"):
+					continue
+				var target_rect: Rect2 = target_entry["rect"]
+				var point := target_rect.get_center()
+				if _point_clipped(target, point, root_node):
+					continue
+
+				var top: Dictionary = {}
+				for cand in candidates:
+					var cand_ctrl: Control = cand["node"]
+					if cand_ctrl.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+						continue
+					if not (cand["rect"] as Rect2).has_point(point):
+						continue
+					if _point_clipped(cand_ctrl, point, root_node):
+						continue
+					top = cand
+					break
+				if top.is_empty():
+					continue
+				var top_node: Control = top["node"]
+				if top_node == target:
+					continue
+				var blocker: Control = top_node
+				if target.is_ancestor_of(top_node):
+					# A descendant on top only blocks if a STOP node stops the click
+					# before it bubbles back up to the target.
+					var cur: Node = top_node
+					var stopped := false
+					while cur != null and cur != target:
+						if cur is Control and (cur as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+							stopped = true
+							break
+						cur = cur.get_parent()
+					if not stopped:
+						continue
+					blocker = cur as Control
+				elif top_node.is_ancestor_of(target):
+					continue
+				if _is_ignored(blocker, "CLICK_BLOCKED"):
+					continue
+				issues.append({
+					"code": "CLICK_BLOCKED",
+					"path": str(target_entry["path"]),
+					"blocked_by": str(_path_for_node(nodes, blocker)),
+					"point": [int(round(point.x)), int(round(point.y))],
+				})
+	return false
+
+static func _path_for_node(nodes: Array[Dictionary], target: Node) -> String:
+	for e in nodes:
+		if e["node"] == target:
+			return str(e["path"])
+	return str(target.name)
 
 static func _rel_path_for_parent(entry: Dictionary, nodes: Array[Dictionary]) -> String:
 	var parent := (entry["node"] as Node).get_parent()
@@ -337,13 +674,14 @@ static func _check_signals(root: Node, source: String, node: Node, rel_path: Str
 				# Valid object-less callables (static functions etc.) are not broken targets.
 				if target_obj == null and callable.is_valid():
 					continue
-				issues.append({
-					"code": "SIG_MISSING_TARGET",
-					"path": rel_path,
-					"signal": sig_name,
-					"target": "<freed>",
-					"method": method_name,
-				})
+				if not _is_ignored(node, "SIG_MISSING_TARGET"):
+					issues.append({
+						"code": "SIG_MISSING_TARGET",
+						"path": rel_path,
+						"signal": sig_name,
+						"target": "<freed>",
+						"method": method_name,
+					})
 				continue
 
 			var target_label := ""
@@ -367,7 +705,7 @@ static func _check_signals(root: Node, source: String, node: Node, rel_path: Str
 			elif target_obj is Object:
 				valid = (target_obj as Object).has_method(method_name)
 
-			if not valid or not callable.is_valid():
+			if (not valid or not callable.is_valid()) and not _is_ignored(node, "SIG_MISSING_METHOD"):
 				issues.append({
 					"code": "SIG_MISSING_METHOD",
 					"path": rel_path,
@@ -416,7 +754,7 @@ static func _check_bad_node_paths(node: Node, rel_path: String, issues: Array[Di
 		var np: NodePath = value
 		if np.is_empty():
 			continue
-		if node.get_node_or_null(np) == null:
+		if node.get_node_or_null(np) == null and not _is_ignored(node, "BAD_NODE_PATH"):
 			issues.append({
 				"code": "BAD_NODE_PATH",
 				"path": rel_path,

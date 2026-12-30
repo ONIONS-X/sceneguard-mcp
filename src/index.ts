@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     "audit_scene",
     {
       description:
-        "Read-only Godot scene/UI diagnostic. Returns deterministic layout/signal/path issues only.",
+        "Read-only Godot scene/UI diagnostic. Returns deterministic layout, text clipping, click blocking, signal, and NodePath issues only.",
       inputSchema: AuditSceneInputSchema,
       annotations: {
         readOnlyHint: true,
