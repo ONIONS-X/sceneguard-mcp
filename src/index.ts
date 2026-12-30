@@ -6,8 +6,12 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { GodotBridge } from "./bridge.js";
 import {
   AuditSceneInputSchema,
+  RuntimeLogsInputSchema,
+  SceneTreeInputSchema,
   type AuditSceneInput,
-  type AuditToolPayload,
+  type RuntimeLogsInput,
+  type SceneTreeInput,
+  type ToolPayload,
 } from "./schema.js";
 
 function readVersion(): string {
@@ -20,11 +24,24 @@ function readVersion(): string {
   }
 }
 
-function asTextResult(payload: AuditToolPayload) {
+function asTextResult(payload: ToolPayload) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(payload) }],
   };
 }
+
+function internalError(tool: string, err: unknown) {
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error(`[sceneguard] ${tool} internal error: ${msg}`);
+  return asTextResult({ ok: false, error: { code: "INTERNAL", msg } });
+}
+
+const READ_ONLY_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
 
 async function main(): Promise<void> {
   // Critical: never use console.log() on stdio MCP servers.
@@ -40,21 +57,50 @@ async function main(): Promise<void> {
       description:
         "Read-only Godot scene/UI diagnostic. Returns deterministic layout, text clipping, click blocking, signal, and NodePath issues only.",
       inputSchema: AuditSceneInputSchema,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      },
+      annotations: READ_ONLY_ANNOTATIONS,
     },
     async (args: AuditSceneInput) => {
       try {
         const payload = await bridge.audit(args);
         return asTextResult(payload);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        console.error(`[sceneguard] audit_scene internal error: ${msg}`);
-        return asTextResult({ ok: false, error: { code: "INTERNAL", msg } });
+        return internalError("audit_scene", err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_scene_tree",
+    {
+      description:
+        "Read-only Godot scene tree. Returns a compact list of nodes under a scene, running game, or node path with paths, classes, depth, visibility, and attached scripts. Does not audit or edit the scene.",
+      inputSchema: SceneTreeInputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async (args: SceneTreeInput) => {
+      try {
+        const payload = await bridge.getSceneTree(args);
+        return asTextResult(payload);
+      } catch (err) {
+        return internalError("get_scene_tree", err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_runtime_logs",
+    {
+      description:
+        "Read-only Godot runtime log capture. Returns recent errors and warnings from the running game on Godot 4.5 or newer; on Godot 4.3 and 4.4 it returns supported:false with a reason. Requires runtime_bridge.gd as an autoload.",
+      inputSchema: RuntimeLogsInputSchema,
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async (args: RuntimeLogsInput) => {
+      try {
+        const payload = await bridge.getRuntimeLogs(args);
+        return asTextResult(payload);
+      } catch (err) {
+        return internalError("get_runtime_logs", err);
       }
     },
   );

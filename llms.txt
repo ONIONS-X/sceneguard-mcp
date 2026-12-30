@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-> SceneGuard MCP checks Godot 4 scenes for UI layout problems (including covered clicks and clipped text), broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It only reports issues; it does not edit your project.
+> SceneGuard MCP checks Godot 4 scenes for UI layout problems (including covered clicks and clipped text), broken signal connections, and NodePaths that point to missing nodes. It also reads the scene tree and recent runtime errors and warnings from the running game. It only reports; it does not edit your project.
 
 ## Facts
 
@@ -9,7 +9,7 @@
 - Website: https://onions-x.github.io/sceneguard-mcp/
 - License: MIT
 - Transport: local stdio MCP server, with a WebSocket bridge on 127.0.0.1:6550
-- Tool: `audit_scene` (read-only; no scene edits, file access, shell, or screenshots)
+- Tools (all read-only; no scene edits, file access, shell, or screenshots): `audit_scene`, `get_scene_tree`, `get_runtime_logs`
 - MCP Registry name: `io.github.ONIONS-X/sceneguard`
 - MCP Registry listing: https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ONIONS-X%2Fsceneguard
 - Glama: https://glama.ai/mcp/servers/ONIONS-X/sceneguard-mcp
@@ -43,9 +43,11 @@ You can also install from GitHub with `npx -y github:ONIONS-X/sceneguard-mcp`.
 - `root: "running"` checks the live game scene (SceneGuardRuntime autoload, works while paused).
 - Any other `root` is a node path, absolute or relative.
 
+### `audit_scene`
+
 Options: `checks` (`layout`, `signals`, `paths`), `depth` (0-64, default 16), `max_issues` (1-500, default 100), `project` (project name filter).
 
-## Issue codes
+Issue codes:
 
 - layout: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`, `CLICK_BLOCKED`, `TEXT_CLIPPED`
 - signals: `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD`
@@ -53,13 +55,26 @@ Options: `checks` (`layout`, `signals`, `paths`), `depth` (0-64, default 16), `m
 
 `CLICK_BLOCKED` has `path`, `blocked_by`, and `point`: an interactive control's center is covered by another control that takes the click. `TEXT_CLIPPED` has `path`, `rect`, `content` (measured width and height), and `axes` (`x`, `y`, or `xy`): a Label or button with `clip_text` enabled and no overrun trimming, or a non-scrolling RichTextLabel, is too small for its text.
 
+### `get_scene_tree`
+
+Options: `root` (default `"scene"`), `depth` (0-64, default 8), `max_nodes` (1-1000, default 200), `project`.
+
+Returns `root`, `source`, `nodes` (`path`, `class`, `depth`, `visible` for canvas items, `script` when attached), and `stats` (`returned`, `truncated`). `truncated` is true when `max_nodes` cuts the tree short. Uses the same client routing as `audit_scene`.
+
+### `get_runtime_logs`
+
+Options: `limit` (1-100, default 50), `project`. Uses the runtime bridge only.
+
+Returns `supported`, `entries` (`level`: `error`, `warning`, `script`, or `shader`; `message`; optional `function`, `file`, `line`), and `stats` (`buffered`, `returned`, `dropped`, `capacity`). On Godot 4.3 and 4.4 it returns `supported: false` with a `reason` and empty entries.
+
 ## Error codes
 
 `NO_CONNECTION`, `MULTIPLE_CONNECTIONS`, `NO_SCENE`, `BAD_ROOT`, `TIMEOUT`, `BAD_RESPONSE`, `INTERNAL`
 
 ## Limitations
 
-- Needs a live Godot 4.3+ project; there is no offline `.tscn` parser. Tested on Godot 4.3, 4.4, and 4.8.
+- Needs a live Godot 4.3+ project; there is no offline `.tscn` parser. Tested on Godot 4.3, 4.4, 4.8, and core checks also cover 4.5.
+- `get_runtime_logs` requires Godot 4.5 or newer and the SceneGuardRuntime autoload. It keeps the last 200 messages from the engine's error stream (`push_error`, `push_warning`, script and shader errors) and skips regular `print` output. Messages are capped at 1000 characters.
 - UI built in GDScript only shows up in runtime audits.
 - `OVERLAP` skips containers, controls with visible Control children, and non-interactive leaf controls set to `mouse_filter` Ignore. Interactive overlaps and leaves with Stop or Pass are reported. Add a control to the `sceneguard_ignore_overlap` group to skip it in overlap checks.
 - Any node can set `sceneguard_ignore` metadata to one code (`"OVERLAP"`) or an array (`["OVERLAP", "TEXT_CLIPPED"]`), case-insensitively, to silence only those codes. For `OVERLAP` and `CLICK_BLOCKED`, either participant can set it.

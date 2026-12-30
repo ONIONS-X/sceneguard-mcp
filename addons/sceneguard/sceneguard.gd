@@ -76,11 +76,16 @@ func _drain_packets() -> void:
 		_handle_message(parsed)
 
 func _handle_message(msg: Dictionary) -> void:
+	if str(msg.get("type", "")) == "get_scene_tree":
+		_handle_tree(msg)
+		return
 	var req := Core.parse_request(msg)
 	if not bool(req.get("ok", false)):
 		return
-	var id: String = req["id"]
+	_handle_audit(req)
 
+func _handle_audit(req: Dictionary) -> void:
+	var id: String = req["id"]
 	var root_info := _resolve_root(str(req["root"]))
 	if not bool(root_info.get("ok", false)):
 		_send_json(Core.error_result(id, str(root_info.get("code", "BAD_ROOT")), str(root_info.get("msg", "Unable to resolve root"))))
@@ -91,6 +96,18 @@ func _handle_message(msg: Dictionary) -> void:
 	var checks: Array[String] = req["checks"]
 	var result := Core.audit(root, source, checks, int(req["depth"]), int(req["max_issues"]))
 	_send_json(Core.success_result(id, result))
+
+func _handle_tree(msg: Dictionary) -> void:
+	var req := Core.parse_tree_request(msg)
+	if not bool(req.get("ok", false)):
+		return
+	var id: String = req["id"]
+	var root_info := _resolve_root(str(req["root"]))
+	if not bool(root_info.get("ok", false)):
+		_send_json(Core.error_result(id, str(root_info.get("code", "BAD_ROOT")), str(root_info.get("msg", "Unable to resolve root")), "scene_tree_result"))
+		return
+	var result := Core.build_tree(root_info["node"], str(root_info["source"]), int(req["depth"]), int(req["max_nodes"]))
+	_send_json(Core.tree_success_result(id, result))
 
 func _send_json(obj: Dictionary) -> bool:
 	if _peer == null or _peer.get_ready_state() != WebSocketPeer.STATE_OPEN:

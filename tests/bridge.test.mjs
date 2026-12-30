@@ -2,7 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { WebSocket, WebSocketServer } from "ws";
 import { GodotBridge } from "../dist/bridge.js";
-import { AuditSceneInputSchema, isAuditResponseMessage } from "../dist/schema.js";
+import {
+  AuditSceneInputSchema,
+  RuntimeLogsInputSchema,
+  SceneTreeInputSchema,
+  isAuditResponseMessage,
+  isRuntimeLogsResponseMessage,
+  isSceneTreeResponseMessage,
+} from "../dist/schema.js";
 
 const BASE_INPUT = {
   root: "scene",
@@ -441,4 +448,382 @@ test("input schema rejects oversized roots and control characters", () => {
   assert.equal(AuditSceneInputSchema.safeParse({ root: "a".repeat(2000) }).success, false);
   assert.equal(AuditSceneInputSchema.safeParse({ root: "scene\ninjected" }).success, false);
   assert.equal(AuditSceneInputSchema.safeParse({ root: "scene" }).success, true);
+});
+
+function onTypedRequest(ws, type, handler) {
+  ws.on("message", (data) => {
+    const msg = JSON.parse(String(data));
+    if (msg.type === type) handler(msg);
+  });
+}
+
+function treeResponse(msg, overrides = {}) {
+  return {
+    type: "scene_tree_result",
+    id: msg.id,
+    ok: true,
+    result: {
+      root: "res://main.tscn",
+      source: "scene",
+      nodes: [
+        { path: "Main", class: "Control", depth: 0, visible: true },
+        { path: "Box", class: "PanelContainer", depth: 1, visible: true, script: "res://box.gd" },
+      ],
+      stats: { returned: 2, truncated: false },
+      ...overrides,
+    },
+  };
+}
+
+function logsResponse(msg, overrides = {}) {
+  return {
+    type: "runtime_logs_result",
+    id: msg.id,
+    ok: true,
+    result: {
+      supported: true,
+      entries: [
+        {
+          level: "warning",
+          message: "warning text",
+          function: "_ready",
+          file: "res://main.gd",
+          line: 12,
+        },
+        { level: "script", message: "Cannot call method on a null value.", function: "_process" },
+      ],
+      stats: { buffered: 3, returned: 2, dropped: 1, capacity: 200 },
+      ...overrides,
+    },
+  };
+}
+
+test("get_scene_tree routes like audit_scene and returns nodes", async () => {
+  await withBridge(17615, async (bridge, port) => {
+    const editor = await openGodot(port, { project: "MyGame", role: "editor" });
+    const runtime = await openGodot(port, { project: "MyGame", role: "runtime" });
+    const editorRequests = [];
+    onTypedRequest(editor, "get_scene_tree", (msg) => {
+      editorRequests.push(msg);
+      editor.send(
+        JSON.stringify(
+          treeResponse(msg, {
+            root: "EDITOR_TREE",
+            source: "scene",
+            stats: { returned: 2, truncated: true },
+          }),
+        ),
+      );
+    });
+    onTypedRequest(runtime, "get_scene_tree", (msg) => {
+      runtime.send(
+        JSON.stringify(
+          treeResponse(msg, {
+            root: "RUNTIME_TREE",
+            source: "running",
+            nodes: [{ path: "Main", class: "Node", depth: 0 }],
+            stats: { returned: 1, truncated: false },
+          }),
+        ),
+      );
+    });
+    try {
+      const scene = await bridge.getSceneTree({
+        root: "scene",
+        depth: 12,
+        max_nodes: 50,
+        project: "MyGame",
+      });
+      assert.equal(scene.ok, true);
+      assert.equal(scene.root, "EDITOR_TREE");
+      assert.equal(scene.source, "scene");
+      assert.equal(scene.nodes.length, 2);
+      assert.equal(scene.nodes[1].script, "res://box.gd");
+      assert.equal(scene.stats.returned, 2);
+      assert.equal(scene.stats.truncated, true);
+      assert.equal(editorRequests.length, 1);
+      assert.equal(editorRequests[0].type, "get_scene_tree");
+      assert.equal(editorRequests[0].depth, 12);
+      assert.equal(editorRequests[0].max_nodes, 50);
+
+      const running = await bridge.getSceneTree({ root: "running", depth: 8, max_nodes: 200 });
+      assert.equal(running.ok, true);
+      assert.equal(running.root, "RUNTIME_TREE");
+      assert.equal(running.source, "running");
+      assert.equal(running.nodes.length, 1);
+      assert.equal(running.nodes[0].visible, undefined);
+
+      const byPath = await bridge.getSceneTree({ root: "/root/Main/UI", depth: 8, max_nodes: 200 });
+      assert.equal(byPath.ok, true);
+      assert.equal(byPath.root, "RUNTIME_TREE");
+    } finally {
+      await closeWs(editor);
+      await closeWs(runtime);
+    }
+  });
+});
+
+test("get_scene_tree error and malformed responses", async () => {
+  await withBridge(17616, async (bridge, port) => {
+    const ws = await openGodot(port, { project: "MyGame" });
+    let mode = "error";
+    onTypedRequest(ws, "get_scene_tree", (msg) => {
+      if (mode === "error") {
+        ws.send(
+          JSON.stringify({
+            type: "scene_tree_result",
+            id: msg.id,
+            ok: false,
+            error: { code: "BAD_ROOT", msg: "Node path not found: /nope" },
+          }),
+        );
+      } else {
+        ws.send(
+          JSON.stringify(
+            treeResponse(msg, {
+              stats: { returned: 9, truncated: false },
+            }),
+          ),
+        );
+      }
+    });
+    try {
+      const err = await bridge.getSceneTree({ root: "/nope", depth: 8, max_nodes: 200 });
+      assert.equal(err.ok, false);
+      assert.equal(err.error.code, "BAD_ROOT");
+      assert.match(err.error.msg, /Node path not found/);
+
+      mode = "malformed";
+      const bad = await bridge.getSceneTree({ root: "scene", depth: 8, max_nodes: 200 });
+      assert.equal(bad.ok, false);
+      assert.equal(bad.error.code, "BAD_RESPONSE");
+    } finally {
+      await closeWs(ws);
+    }
+  });
+
+  const base = {
+    type: "scene_tree_result",
+    id: "sg-1",
+    ok: true,
+    result: {
+      root: "res://main.tscn",
+      source: "scene",
+      nodes: [{ path: "Main", class: "Control", depth: 0, visible: true }],
+      stats: { returned: 1, truncated: false },
+    },
+  };
+  assert.equal(isSceneTreeResponseMessage(base), true);
+  assert.equal(
+    isSceneTreeResponseMessage({
+      ...base,
+      result: { ...base.result, nodes: [{ path: "Main", depth: 0 }] },
+    }),
+    false,
+  );
+  assert.equal(
+    isSceneTreeResponseMessage({ ...base, result: { ...base.result, stats: { returned: 2, truncated: false } } }),
+    false,
+  );
+  assert.equal(
+    isSceneTreeResponseMessage({ ...base, result: { ...base.result, source: "editor" } }),
+    false,
+  );
+  assert.equal(
+    isSceneTreeResponseMessage({
+      ...base,
+      result: { ...base.result, nodes: [{ path: "Main", class: "Control", depth: 0, script: 5 }] },
+    }),
+    false,
+  );
+  assert.equal(
+    isSceneTreeResponseMessage({
+      type: "scene_tree_result",
+      id: "sg-1",
+      ok: false,
+      error: { code: "BAD_ROOT", msg: "missing" },
+    }),
+    true,
+  );
+});
+
+test("get_runtime_logs uses the runtime bridge and returns captured logs", async () => {
+  await withBridge(17617, async (bridge, port) => {
+    const editor = await openGodot(port, { project: "MyGame", role: "editor" });
+    const runtime = await openGodot(port, { project: "MyGame", role: "runtime" });
+    let editorReceived = 0;
+    let runtimeRequest = null;
+    onTypedRequest(editor, "get_runtime_logs", () => {
+      editorReceived += 1;
+    });
+    onTypedRequest(runtime, "get_runtime_logs", (msg) => {
+      runtimeRequest = msg;
+      runtime.send(JSON.stringify(logsResponse(msg)));
+    });
+    try {
+      const res = await bridge.getRuntimeLogs({ limit: 2, project: "MyGame" });
+      assert.equal(res.ok, true);
+      assert.equal(res.supported, true);
+      assert.equal(res.reason, undefined);
+      assert.equal(res.entries.length, 2);
+      assert.equal(res.entries[0].level, "warning");
+      assert.equal(res.entries[0].file, "res://main.gd");
+      assert.equal(res.entries[1].level, "script");
+      assert.equal(res.entries[1].file, undefined);
+      assert.deepEqual(res.stats, { buffered: 3, returned: 2, dropped: 1, capacity: 200 });
+      assert.equal(editorReceived, 0);
+      assert.equal(runtimeRequest.limit, 2);
+    } finally {
+      await closeWs(editor);
+      await closeWs(runtime);
+    }
+  });
+});
+
+test("get_runtime_logs passes through supported:false on Godot 4.3 and 4.4", async () => {
+  await withBridge(17618, async (bridge, port) => {
+    const runtime = await openGodot(port, { project: "MyGame", role: "runtime", godot: "4.4" });
+    onTypedRequest(runtime, "get_runtime_logs", (msg) => {
+      runtime.send(
+        JSON.stringify(
+          logsResponse(msg, {
+            supported: false,
+            reason: "Runtime log capture requires Godot 4.5 or newer (connected: Godot 4.4).",
+            entries: [],
+            stats: { buffered: 0, returned: 0, dropped: 0, capacity: 0 },
+          }),
+        ),
+      );
+    });
+    try {
+      const res = await bridge.getRuntimeLogs({ limit: 50 });
+      assert.equal(res.ok, true);
+      assert.equal(res.supported, false);
+      assert.match(res.reason, /Godot 4.5 or newer/);
+      assert.deepEqual(res.entries, []);
+      assert.equal(res.stats.returned, 0);
+    } finally {
+      await closeWs(runtime);
+    }
+  });
+});
+
+test("get_runtime_logs needs a runtime bridge, not an editor", async () => {
+  await withBridge(17619, async (bridge, port) => {
+    const editor = await openGodot(port, { project: "MyGame", role: "editor" });
+    try {
+      const res = await bridge.getRuntimeLogs({ limit: 50 });
+      assert.equal(res.ok, false);
+      assert.equal(res.error.code, "NO_CONNECTION");
+      assert.match(res.error.msg, /runtime_bridge\.gd/);
+      assert.match(res.error.msg, /editor:MyGame/);
+    } finally {
+      await closeWs(editor);
+    }
+  });
+});
+
+test("get_runtime_logs malformed responses are rejected", async () => {
+  await withBridge(17620, async (bridge, port) => {
+    const ws = await openGodot(port, { project: "MyGame", role: "runtime" });
+    onTypedRequest(ws, "get_runtime_logs", (msg) => {
+      ws.send(
+        JSON.stringify(
+          logsResponse(msg, {
+            entries: [{ level: "info", message: "not a valid level" }],
+            stats: { buffered: 1, returned: 1, dropped: 0, capacity: 200 },
+          }),
+        ),
+      );
+    });
+    try {
+      const res = await bridge.getRuntimeLogs({ limit: 10 });
+      assert.equal(res.ok, false);
+      assert.equal(res.error.code, "BAD_RESPONSE");
+    } finally {
+      await closeWs(ws);
+    }
+  });
+
+  const base = {
+    type: "runtime_logs_result",
+    id: "sg-1",
+    ok: true,
+    result: {
+      supported: true,
+      entries: [{ level: "error", message: "line one\nline two\tindented" }],
+      stats: { buffered: 1, returned: 1, dropped: 0, capacity: 200 },
+    },
+  };
+  assert.equal(isRuntimeLogsResponseMessage(base), true);
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: { ...base.result, entries: [{ level: "error", message: "" }] },
+    }),
+    false,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: { ...base.result, entries: [{ level: "error", message: "bad\u0001text" }] },
+    }),
+    false,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: {
+        ...base.result,
+        entries: [{ level: "error", message: "x" }],
+        stats: { buffered: 1, returned: 2, dropped: 0, capacity: 200 },
+      },
+    }),
+    false,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: { supported: false, entries: [], stats: { buffered: 0, returned: 0, dropped: 0, capacity: 0 } },
+    }),
+    false,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: {
+        supported: false,
+        reason: "Runtime log capture requires Godot 4.5 or newer.",
+        entries: [],
+        stats: { buffered: 0, returned: 0, dropped: 0, capacity: 0 },
+      },
+    }),
+    true,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      type: "runtime_logs_result",
+      id: "sg-1",
+      ok: false,
+      error: { code: "TIMEOUT", msg: "slow" },
+    }),
+    true,
+  );
+});
+
+test("scene tree and runtime logs input schemas apply defaults and bounds", () => {
+  const tree = SceneTreeInputSchema.parse({});
+  assert.equal(tree.root, "scene");
+  assert.equal(tree.depth, 8);
+  assert.equal(tree.max_nodes, 200);
+  assert.equal(SceneTreeInputSchema.safeParse({ root: "a".repeat(2000) }).success, false);
+  assert.equal(SceneTreeInputSchema.safeParse({ depth: 65 }).success, false);
+  assert.equal(SceneTreeInputSchema.safeParse({ max_nodes: 1001 }).success, false);
+  assert.equal(SceneTreeInputSchema.safeParse({ depth: 64, max_nodes: 1000 }).success, true);
+
+  const logs = RuntimeLogsInputSchema.parse({});
+  assert.equal(logs.limit, 50);
+  assert.equal(RuntimeLogsInputSchema.safeParse({ limit: 0 }).success, false);
+  assert.equal(RuntimeLogsInputSchema.safeParse({ limit: 101 }).success, false);
+  assert.equal(RuntimeLogsInputSchema.safeParse({ project: "MyGame", limit: 100 }).success, true);
 });

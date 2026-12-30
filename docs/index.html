@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SceneGuard MCP - Find what broke in your Godot UI</title>
-  <meta name="description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems like covered buttons and clipped text, plus broken signals and missing NodePaths, in the editor or live game.">
+  <meta name="description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene for UI layout, signal, and NodePath problems, get_scene_tree for the node tree, and get_runtime_logs for errors and warnings from the running game.">
   <meta name="author" content="ONIONS-X">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#050a14">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SceneGuard MCP">
   <meta property="og:title" content="SceneGuard MCP - Find what broke in your Godot UI">
-  <meta property="og:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems like covered buttons and clipped text, plus broken signals and missing NodePaths, in the editor or live game.">
+  <meta property="og:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene for UI layout, signal, and NodePath problems, get_scene_tree for the node tree, and get_runtime_logs for errors and warnings from the running game.">
   <meta property="og:url" content="https://onions-x.github.io/sceneguard-mcp/">
   <meta property="og:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
   <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="SceneGuard MCP: Find what broke in your Godot UI.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SceneGuard MCP - Find what broke in your Godot UI">
-  <meta name="twitter:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems like covered buttons and clipped text, plus broken signals and missing NodePaths, in the editor or live game.">
+  <meta name="twitter:description" content="Read-only MCP server for Godot 4. Your AI agent runs audit_scene for UI layout, signal, and NodePath problems, get_scene_tree for the node tree, and get_runtime_logs for errors and warnings from the running game.">
   <meta name="twitter:image" content="https://onions-x.github.io/sceneguard-mcp/social-card.png">
 
   <script type="application/ld+json">
@@ -36,7 +36,7 @@
         "alternateName": "sceneguard-mcp",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "description": "Read-only MCP server for Godot 4. Your AI agent runs audit_scene to find UI layout problems, including covered buttons and clipped text, plus broken signals and missing NodePaths in the editor or live game.",
+        "description": "Read-only MCP server for Godot 4. Your AI agent runs audit_scene for UI layout, signal, and NodePath problems, get_scene_tree for the node tree, and get_runtime_logs for errors and warnings from the running game.",
         "url": "https://onions-x.github.io/sceneguard-mcp/",
         "codeRepository": "https://github.com/ONIONS-X/sceneguard-mcp",
         "programmingLanguage": ["TypeScript", "GDScript"],
@@ -54,7 +54,12 @@
           {
             "@type": "Question",
             "name": "Does it change my scenes or files?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. The MCP server only exposes audit_scene and has no editing, file, shell, or screenshot tools. The installer just copies the addon and updates the plugin and autoload entries in project.godot." }
+            "acceptedAnswer": { "@type": "Answer", "text": "No. The MCP server exposes three read-only tools (audit_scene, get_scene_tree, and get_runtime_logs) and has no editing, file, shell, or screenshot tools. The installer just copies the addon and updates the plugin and autoload entries in project.godot." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can SceneGuard read runtime errors and warnings?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes, with get_runtime_logs on Godot 4.5 or newer and the SceneGuardRuntime autoload in the running game. It returns up to 100 recent engine errors and warnings from a 200-entry buffer. On Godot 4.3 and 4.4 it returns supported: false with a reason." }
           },
           {
             "@type": "Question",
@@ -69,7 +74,7 @@
           {
             "@type": "Question",
             "name": "Which Godot versions and MCP clients are supported?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8) and Node.js 20 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8) and Node.js 20 or newer. Runtime log capture with get_runtime_logs needs Godot 4.5 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code." }
           }
         ]
       }
@@ -1134,7 +1139,7 @@
         <div class="hero-copy">
           <div class="eyebrow">Read-only MCP server for Godot 4</div>
           <h1>Find what broke<br><span class="grad">in your Godot UI.</span></h1>
-          <p class="lead">SceneGuard is an MCP server for Godot 4. Your agent calls one tool, <code>audit_scene</code>, and gets back exact node paths for overflowing controls, covered buttons, clipped text, dead signal connections, and missing NodePaths, in the editor or the running game.</p>
+          <p class="lead">SceneGuard is an MCP server for Godot 4. Your agent calls <code>audit_scene</code> and gets back exact node paths for overflowing controls, covered buttons, clipped text, dead signal connections, and missing NodePaths, in the editor or the running game. Two more read-only tools, <code>get_scene_tree</code> and <code>get_runtime_logs</code>, show the node tree and recent runtime errors and warnings.</p>
 
           <div class="install-line">
             <code><span class="dollar">$</span>npx -y sceneguard-mcp install-addon "D:/YourGame"</code>
@@ -1205,7 +1210,7 @@
 
       <div class="wrap">
         <div class="stat-band reveal">
-          <div class="stat"><strong>1 tool</strong><span><code>audit_scene</code>, read-only</span></div>
+          <div class="stat"><strong>3 tools</strong><span><code>audit_scene</code>, <code>get_scene_tree</code>, <code>get_runtime_logs</code>, read-only</span></div>
           <div class="stat"><strong>9 issue codes</strong><span>layout, signals, node paths</span></div>
           <div class="stat"><strong>0 edits</strong><span>no scene or file writes</span></div>
           <div class="stat"><strong>127.0.0.1</strong><span>local bridge, no telemetry</span></div>
@@ -1237,7 +1242,7 @@
         <div class="section-head reveal">
           <p class="kicker">What it finds</p>
           <h2>Layout, signals, and node paths.</h2>
-          <p>Each issue includes the node path and details to help you track it down.</p>
+          <p><code>audit_scene</code> returns each issue with the node path and details to help you track it down. Need more context first? <code>get_scene_tree</code> lists nodes, classes, visibility, and attached scripts, and <code>get_runtime_logs</code> returns recent errors and warnings from the running game.</p>
         </div>
         <div class="cards">
           <article class="card reveal">
@@ -1424,6 +1429,86 @@
                 <p class="ref-note">Error codes: <code>NO_CONNECTION</code>, <code>MULTIPLE_CONNECTIONS</code>, <code>NO_SCENE</code>, <code>BAD_ROOT</code>, <code>TIMEOUT</code>, <code>BAD_RESPONSE</code>, <code>INTERNAL</code>.</p>
               </div>
             </div>
+
+            <div class="tabs" style="margin-top: 18px;">
+              <div class="tab-bar">
+                <div class="ref-head" style="width:100%;">
+                  <span>Reference: <code>get_scene_tree</code></span>
+                  <span>read-only</span>
+                </div>
+              </div>
+              <div style="padding: 14px 18px 16px;">
+                <div class="table-scroll">
+                  <table class="ref-table">
+                    <thead>
+                      <tr>
+                        <th>Field</th>
+                        <th>Default</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>root</code></td>
+                        <td><code>"scene"</code></td>
+                        <td>Same routing as <code>audit_scene</code>: editor scene, running game, or node path</td>
+                      </tr>
+                      <tr>
+                        <td><code>depth</code></td>
+                        <td>8</td>
+                        <td>0 to 64; a depth limit is not reported as truncation</td>
+                      </tr>
+                      <tr>
+                        <td><code>max_nodes</code></td>
+                        <td>200</td>
+                        <td>1 to 1000; <code>stats.truncated</code> is true only when this cap cuts nodes off</td>
+                      </tr>
+                      <tr>
+                        <td><code>project</code></td>
+                        <td>none</td>
+                        <td>filter by project name when several editors or games are connected</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="ref-note">Each node has <code>path</code>, <code>class</code>, and <code>depth</code>, plus <code>visible</code> for canvas items and <code>script</code> when a script is attached.</p>
+              </div>
+            </div>
+
+            <div class="tabs" style="margin-top: 18px;">
+              <div class="tab-bar">
+                <div class="ref-head" style="width:100%;">
+                  <span>Reference: <code>get_runtime_logs</code></span>
+                  <span>read-only</span>
+                </div>
+              </div>
+              <div style="padding: 14px 18px 16px;">
+                <div class="table-scroll">
+                  <table class="ref-table">
+                    <thead>
+                      <tr>
+                        <th>Field</th>
+                        <th>Default</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>limit</code></td>
+                        <td>50</td>
+                        <td>1 to 100; most recent entries, oldest first</td>
+                      </tr>
+                      <tr>
+                        <td><code>project</code></td>
+                        <td>none</td>
+                        <td>filter by project name when several games are connected</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="ref-note">Runtime bridge only. Needs Godot 4.5 or newer; on Godot 4.3 and 4.4 it returns <code>supported: false</code> with a reason. Each entry has <code>level</code> (<code>error</code>, <code>warning</code>, <code>script</code>, or <code>shader</code>) and <code>message</code>, plus optional <code>function</code>, <code>file</code>, and <code>line</code>.</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1439,11 +1524,11 @@
 
         <div class="flow-grid">
           <div class="flow-copy reveal">
-            <p>Your MCP client calls <code>audit_scene</code> over stdio. The server sends a request to the connected Godot addon, which checks the scene tree and returns the results.</p>
+            <p>Your MCP client calls <code>audit_scene</code>, <code>get_scene_tree</code>, or <code>get_runtime_logs</code> over stdio. The server sends a request to the connected Godot addon, which inspects the scene tree or reads the runtime log buffer and returns the results.</p>
             <ul>
-              <li><strong>Editor plugin:</strong> checks the scene currently open in Godot.</li>
-              <li><strong>Runtime autoload:</strong> checks the live scene tree, including UI built in GDScript, and keeps answering while the game is paused.</li>
-              <li><strong>Read-only:</strong> SceneGuard reports what it finds. It has no tools to edit scenes, read files, run shell commands, or take screenshots. It cannot check scenes offline.</li>
+              <li><strong>Editor plugin:</strong> checks the scene currently open in Godot and answers tree requests for <code>root: "scene"</code>.</li>
+              <li><strong>Runtime autoload:</strong> checks the live scene tree, including UI built in GDScript, keeps answering while the game is paused, and captures runtime errors and warnings on Godot 4.5+.</li>
+              <li><strong>Read-only:</strong> SceneGuard reports what it finds. It has three read-only tools and none to edit scenes, read files, run shell commands, or take screenshots. It cannot check scenes offline.</li>
               <li><strong>Local connection:</strong> the server listens on <code>127.0.0.1:6550</code> and rejects browser-origin connections. In exported release builds, the runtime addon is off unless <code>SCENEGUARD_ENABLE_RUNTIME=1</code> is set.</li>
             </ul>
           </div>
@@ -1453,12 +1538,12 @@
               <strong>MCP client</strong>
               <span>OpenCode &middot; Claude &middot; Cursor &middot; VS Code</span>
             </div>
-            <div class="d-arrow"><span class="d-line"><i></i></span><span>stdio JSON-RPC &middot; audit_scene</span></div>
+            <div class="d-arrow"><span class="d-line"><i></i></span><span>stdio JSON-RPC &middot; tool calls</span></div>
             <div class="d-node accent">
               <strong>sceneguard-mcp (Node.js)</strong>
               <span>tool handler + WebSocket server on 127.0.0.1:6550</span>
             </div>
-            <div class="d-arrow"><span class="d-line"><i></i></span><span>hello &middot; audit request &middot; audit result</span></div>
+            <div class="d-arrow"><span class="d-line"><i></i></span><span>hello &middot; tool request &middot; tool result</span></div>
             <div class="d-split">
               <div class="d-node">
                 <strong>Editor plugin</strong>
@@ -1540,7 +1625,7 @@
               <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></span>
               <div>
                 <strong>It needs Godot running</strong>
-                <p>If neither the editor plugin nor the game is connected, <code>audit_scene</code> returns <code>NO_CONNECTION</code>. There is no offline parser.</p>
+                <p>If neither the editor plugin nor the game is connected, the tools return <code>NO_CONNECTION</code>. There is no offline parser.</p>
               </div>
             </div>
             <div class="note-item">
@@ -1572,6 +1657,13 @@
               </div>
             </div>
             <div class="note-item">
+              <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
+              <div>
+                <strong>Runtime logs need Godot 4.5+</strong>
+                <p><code>get_runtime_logs</code> uses Godot's <code>Logger</code> API, so it works on Godot 4.5 or newer with the <code>SceneGuardRuntime</code> autoload. On Godot 4.3 and 4.4 it returns <code>supported: false</code> with a reason. It keeps the last 200 engine errors and warnings in memory and skips regular print output.</p>
+              </div>
+            </div>
+            <div class="note-item">
               <span class="note-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg></span>
               <div>
                 <strong>Everything stays local</strong>
@@ -1594,7 +1686,11 @@
             </details>
             <details>
               <summary>Does it change my scenes or files?</summary>
-              <p>No. The MCP server only exposes <code>audit_scene</code> and has no editing, file, shell, or screenshot tools. The installer just copies the addon and updates the plugin and autoload entries in <code>project.godot</code>.</p>
+              <p>No. The MCP server exposes three read-only tools: <code>audit_scene</code>, <code>get_scene_tree</code>, and <code>get_runtime_logs</code>. It has no editing, file, shell, or screenshot tools. The installer just copies the addon and updates the plugin and autoload entries in <code>project.godot</code>.</p>
+            </details>
+            <details>
+              <summary>Can SceneGuard read runtime errors and warnings?</summary>
+              <p>Yes, with <code>get_runtime_logs</code> on Godot 4.5 or newer and the <code>SceneGuardRuntime</code> autoload in the running game. It returns up to 100 recent engine errors and warnings from a 200-entry buffer. On Godot 4.3 and 4.4 it returns <code>supported: false</code> with a reason.</p>
             </details>
             <details>
               <summary>Can it see UI created in GDScript at runtime?</summary>
@@ -1606,7 +1702,7 @@
             </details>
             <details>
               <summary>Which Godot versions and MCP clients are supported?</summary>
-              <p>Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8) and Node.js 20 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code.</p>
+              <p>Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8) and Node.js 20 or newer. Runtime log capture with <code>get_runtime_logs</code> needs Godot 4.5 or newer. Any MCP client that can launch a local stdio server should work, including OpenCode, Claude Desktop, Claude Code, Cursor, and VS Code.</p>
             </details>
           </div>
         </div>

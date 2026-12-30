@@ -3,18 +3,29 @@ import { z } from "zod";
 export const AUDIT_CHECKS = ["layout", "signals", "paths"] as const;
 export type AuditCheck = (typeof AUDIT_CHECKS)[number];
 
+const rootField = z
+  .string()
+  .min(1)
+  .max(1024)
+  .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), {
+    message: "root must not contain control characters",
+  })
+  .default("scene")
+  .describe(
+    "'scene' = edited scene root, 'running' = live game scene via runtime_bridge.gd autoload, or an absolute node path like '/root/Main/UI'",
+  );
+
+const projectField = z
+  .string()
+  .min(1)
+  .max(256)
+  .optional()
+  .describe(
+    "Optional Godot project name filter when multiple editor/runtime bridges are connected.",
+  );
+
 export const AuditSceneInputSchema = z.object({
-  root: z
-    .string()
-    .min(1)
-    .max(1024)
-    .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), {
-      message: "root must not contain control characters",
-    })
-    .default("scene")
-    .describe(
-      "'scene' = edited scene root, 'running' = live game scene via runtime_bridge.gd autoload, or an absolute node path like '/root/Main/UI'",
-    ),
+  root: rootField,
 
   checks: z
     .array(z.enum(AUDIT_CHECKS))
@@ -38,17 +49,48 @@ export const AuditSceneInputSchema = z.object({
     .default(100)
     .describe("Hard cap on returned issues."),
 
-  project: z
-    .string()
-    .min(1)
-    .max(256)
-    .optional()
-    .describe(
-      "Optional Godot project name filter when multiple editor/runtime bridges are connected.",
-    ),
+  project: projectField,
 });
 
 export type AuditSceneInput = z.infer<typeof AuditSceneInputSchema>;
+
+export const SceneTreeInputSchema = z.object({
+  root: rootField,
+
+  depth: z
+    .number()
+    .int()
+    .min(0)
+    .max(64)
+    .default(8)
+    .describe("Max descendant depth from root (0 = root only)."),
+
+  max_nodes: z
+    .number()
+    .int()
+    .min(1)
+    .max(1000)
+    .default(200)
+    .describe("Hard cap on returned tree nodes."),
+
+  project: projectField,
+});
+
+export type SceneTreeInput = z.infer<typeof SceneTreeInputSchema>;
+
+export const RuntimeLogsInputSchema = z.object({
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(50)
+    .describe("Maximum number of recent log entries to return, oldest first."),
+
+  project: projectField,
+});
+
+export type RuntimeLogsInput = z.infer<typeof RuntimeLogsInputSchema>;
 
 export type Rect = [number, number, number, number]; // [x,y,w,h]
 export type SourceKind = "scene" | "running" | "path";
@@ -125,12 +167,61 @@ export type AuditStats = {
 };
 
 export type AuditResult = {
-  ok: boolean;
+  ok: true;
   root: string;
   source: SourceKind;
   issues: Issue[];
   stats: AuditStats;
 };
+
+export type SceneTreeEntry = {
+  path: string;
+  class: string;
+  depth: number;
+  visible?: boolean;
+  script?: string;
+};
+
+export type SceneTreeStats = {
+  returned: number;
+  truncated: boolean;
+};
+
+export type SceneTreeData = {
+  root: string;
+  source: SourceKind;
+  nodes: SceneTreeEntry[];
+  stats: SceneTreeStats;
+};
+
+export type SceneTreeResult = SceneTreeData & { ok: true };
+
+export const LOG_LEVELS = ["error", "warning", "script", "shader"] as const;
+export type RuntimeLogLevel = (typeof LOG_LEVELS)[number];
+
+export type RuntimeLogEntry = {
+  level: RuntimeLogLevel;
+  message: string;
+  function?: string;
+  file?: string;
+  line?: number;
+};
+
+export type RuntimeLogsStats = {
+  buffered: number;
+  returned: number;
+  dropped: number;
+  capacity: number;
+};
+
+export type RuntimeLogsData = {
+  supported: boolean;
+  reason?: string;
+  entries: RuntimeLogEntry[];
+  stats: RuntimeLogsStats;
+};
+
+export type RuntimeLogsResult = RuntimeLogsData & { ok: true };
 
 export const ERROR_CODES = [
   "NO_CONNECTION",
@@ -155,6 +246,12 @@ export type AuditErrorResult = {
 };
 
 export type AuditToolPayload = AuditResult | AuditErrorResult;
+export type SceneTreeToolPayload = SceneTreeResult | AuditErrorResult;
+export type RuntimeLogsToolPayload = RuntimeLogsResult | AuditErrorResult;
+export type ToolPayload =
+  | AuditToolPayload
+  | SceneTreeToolPayload
+  | RuntimeLogsToolPayload;
 
 export type HelloMessage = {
   type: "hello";
@@ -172,6 +269,20 @@ export type AuditRequestMessage = {
   checks: AuditCheck[];
   depth: number;
   max_issues: number;
+};
+
+export type SceneTreeRequestMessage = {
+  type: "get_scene_tree";
+  id: string;
+  root: string;
+  depth: number;
+  max_nodes: number;
+};
+
+export type RuntimeLogsRequestMessage = {
+  type: "get_runtime_logs";
+  id: string;
+  limit: number;
 };
 
 export type AuditResponseMessage =
@@ -193,11 +304,47 @@ export type AuditResponseMessage =
       error: AuditError;
     };
 
+export type SceneTreeResponseMessage =
+  | {
+      type: "scene_tree_result";
+      id: string;
+      ok: true;
+      result: SceneTreeData;
+    }
+  | {
+      type: "scene_tree_result";
+      id: string;
+      ok: false;
+      error: AuditError;
+    };
+
+export type RuntimeLogsResponseMessage =
+  | {
+      type: "runtime_logs_result";
+      id: string;
+      ok: true;
+      result: RuntimeLogsData;
+    }
+  | {
+      type: "runtime_logs_result";
+      id: string;
+      ok: false;
+      error: AuditError;
+    };
+
 function isBoundedText(value: unknown, maxLength: number): value is string {
   return (
     typeof value === "string" &&
     value.length <= maxLength &&
     !/[\u0000-\u001f\u007f]/.test(value)
+  );
+}
+
+function isBoundedLogText(value: unknown, maxLength: number): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= maxLength &&
+    !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)
   );
 }
 
@@ -228,6 +375,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 function isRect(value: unknown): value is Rect {
@@ -305,6 +456,74 @@ function isStats(value: unknown): value is AuditStats {
   );
 }
 
+function isErrorObject(value: unknown): value is AuditError {
+  return (
+    isRecord(value) &&
+    isErrorCode(value.code) &&
+    isBoundedText(value.msg, 4096)
+  );
+}
+
+function isSceneTreeEntry(value: unknown): value is SceneTreeEntry {
+  if (!isRecord(value)) return false;
+  if (!isBoundedText(value.path, 1024)) return false;
+  if (!isBoundedText(value.class, 128)) return false;
+  if (!isNonNegativeInt(value.depth)) return false;
+  if (value.visible !== undefined && typeof value.visible !== "boolean") return false;
+  if (value.script !== undefined && !isBoundedText(value.script, 1024)) return false;
+  return true;
+}
+
+function isSceneTreeData(value: unknown): value is SceneTreeData {
+  if (!isRecord(value)) return false;
+  if (!isBoundedText(value.root, 1024)) return false;
+  if (!isSourceKind(value.source)) return false;
+  if (!Array.isArray(value.nodes) || value.nodes.length > 1000) return false;
+  if (!value.nodes.every(isSceneTreeEntry)) return false;
+  const stats = value.stats;
+  if (!isRecord(stats)) return false;
+  return (
+    isNonNegativeInt(stats.returned) &&
+    stats.returned === value.nodes.length &&
+    typeof stats.truncated === "boolean"
+  );
+}
+
+function isRuntimeLogEntry(value: unknown): value is RuntimeLogEntry {
+  if (!isRecord(value)) return false;
+  if (
+    typeof value.level !== "string" ||
+    !(LOG_LEVELS as readonly string[]).includes(value.level)
+  ) {
+    return false;
+  }
+  if (!isBoundedLogText(value.message, 2000) || value.message.length === 0) return false;
+  if (value.function !== undefined && !isBoundedText(value.function, 256)) return false;
+  if (value.file !== undefined && !isBoundedText(value.file, 512)) return false;
+  if (value.line !== undefined && !isNonNegativeInt(value.line)) return false;
+  return true;
+}
+
+function isRuntimeLogsData(value: unknown): value is RuntimeLogsData {
+  if (!isRecord(value)) return false;
+  if (typeof value.supported !== "boolean") return false;
+  if (!Array.isArray(value.entries) || value.entries.length > 200) return false;
+  if (!value.entries.every(isRuntimeLogEntry)) return false;
+  if (value.reason !== undefined && !isBoundedLogText(value.reason, 1024)) return false;
+  if (!value.supported && (typeof value.reason !== "string" || value.reason.length === 0)) {
+    return false;
+  }
+  const stats = value.stats;
+  if (!isRecord(stats)) return false;
+  return (
+    isNonNegativeInt(stats.buffered) &&
+    isNonNegativeInt(stats.returned) &&
+    stats.returned === value.entries.length &&
+    isNonNegativeInt(stats.dropped) &&
+    isNonNegativeInt(stats.capacity)
+  );
+}
+
 export function isAuditResponseMessage(
   value: unknown,
 ): value is AuditResponseMessage {
@@ -322,12 +541,35 @@ export function isAuditResponseMessage(
     );
   }
   if (value.ok === false) {
-    const err = value.error;
-    return (
-      isRecord(err) &&
-      isErrorCode(err.code) &&
-      isBoundedText(err.msg, 4096)
-    );
+    return isErrorObject(value.error);
+  }
+  return false;
+}
+
+export function isSceneTreeResponseMessage(
+  value: unknown,
+): value is SceneTreeResponseMessage {
+  if (!isRecord(value)) return false;
+  if (value.type !== "scene_tree_result" || typeof value.id !== "string") return false;
+  if (value.ok === true) {
+    return isSceneTreeData(value.result);
+  }
+  if (value.ok === false) {
+    return isErrorObject(value.error);
+  }
+  return false;
+}
+
+export function isRuntimeLogsResponseMessage(
+  value: unknown,
+): value is RuntimeLogsResponseMessage {
+  if (!isRecord(value)) return false;
+  if (value.type !== "runtime_logs_result" || typeof value.id !== "string") return false;
+  if (value.ok === true) {
+    return isRuntimeLogsData(value.result);
+  }
+  if (value.ok === false) {
+    return isErrorObject(value.error);
   }
   return false;
 }

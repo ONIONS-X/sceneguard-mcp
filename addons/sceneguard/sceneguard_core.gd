@@ -1,6 +1,6 @@
 extends RefCounted
 
-const VERSION := "0.4.0"
+const VERSION := "0.5.0"
 const PORT := 6550
 const HOST := "127.0.0.1"
 const RECONNECT_SEC := 1.0
@@ -42,9 +42,35 @@ static func parse_request(msg: Dictionary) -> Dictionary:
 		"max_issues": clampi(int(msg.get("max_issues", 100)), 1, 500),
 	}
 
-static func error_result(id: String, code: String, msg: String) -> Dictionary:
+static func parse_tree_request(msg: Dictionary) -> Dictionary:
+	if str(msg.get("type", "")) != "get_scene_tree":
+		return {"ok": false}
+	var id := str(msg.get("id", ""))
+	if id == "":
+		return {"ok": false}
 	return {
-		"type": "audit_result",
+		"ok": true,
+		"id": id,
+		"root": str(msg.get("root", "scene")),
+		"depth": clampi(int(msg.get("depth", 8)), 0, 64),
+		"max_nodes": clampi(int(msg.get("max_nodes", 200)), 1, 1000),
+	}
+
+static func parse_logs_request(msg: Dictionary) -> Dictionary:
+	if str(msg.get("type", "")) != "get_runtime_logs":
+		return {"ok": false}
+	var id := str(msg.get("id", ""))
+	if id == "":
+		return {"ok": false}
+	return {
+		"ok": true,
+		"id": id,
+		"limit": clampi(int(msg.get("limit", 50)), 1, 100),
+	}
+
+static func error_result(id: String, code: String, msg: String, result_type: String = "audit_result") -> Dictionary:
+	return {
+		"type": result_type,
 		"id": id,
 		"ok": false,
 		"error": {"code": code, "msg": msg},
@@ -53,6 +79,22 @@ static func error_result(id: String, code: String, msg: String) -> Dictionary:
 static func success_result(id: String, result: Dictionary) -> Dictionary:
 	return {
 		"type": "audit_result",
+		"id": id,
+		"ok": true,
+		"result": result,
+	}
+
+static func tree_success_result(id: String, result: Dictionary) -> Dictionary:
+	return {
+		"type": "scene_tree_result",
+		"id": id,
+		"ok": true,
+		"result": result,
+	}
+
+static func logs_success_result(id: String, result: Dictionary) -> Dictionary:
+	return {
+		"type": "runtime_logs_result",
 		"id": id,
 		"ok": true,
 		"result": result,
@@ -128,6 +170,65 @@ static func _collect_nodes(root: Node, node: Node, d: int, max_depth: int, out: 
 		var child = children[i]
 		if child is Node:
 			_collect_nodes(root, child, d + 1, max_depth, out)
+
+static func build_tree(root: Node, source: String, depth: int, max_nodes: int) -> Dictionary:
+	var tree_nodes: Array[Dictionary] = []
+	var state := {"nodes": tree_nodes, "truncated": false}
+	_collect_tree_nodes(root, root, 0, depth, max_nodes, state)
+	var collected: Array[Dictionary] = state["nodes"]
+	return {
+		"root": _root_label(root, source),
+		"source": source,
+		"nodes": collected,
+		"stats": {
+			"returned": collected.size(),
+			"truncated": bool(state["truncated"]),
+		},
+	}
+
+static func _collect_tree_nodes(root: Node, node: Node, d: int, max_depth: int, max_nodes: int, state: Dictionary) -> void:
+	var tree_nodes: Array[Dictionary] = state["nodes"]
+	if tree_nodes.size() >= max_nodes:
+		state["truncated"] = true
+		return
+	var entry := {
+		"path": _rel_path(root, node),
+		"class": node.get_class(),
+		"depth": d,
+	}
+	if node is CanvasItem:
+		entry["visible"] = (node as CanvasItem).is_visible_in_tree()
+	var script_value = node.get_script()
+	if script_value is Script:
+		var script_path := (script_value as Script).resource_path
+		if script_path != "":
+			entry["script"] = script_path
+	tree_nodes.append(entry)
+	if d >= max_depth:
+		return
+	var children := node.get_children()
+	for i in range(children.size()):
+		if tree_nodes.size() >= max_nodes:
+			state["truncated"] = true
+			return
+		var child = children[i]
+		if child is Node:
+			_collect_tree_nodes(root, child, d + 1, max_depth, max_nodes, state)
+
+static func logs_result(supported: bool, entries: Array, buffered: int, dropped: int, capacity: int, reason: String = "") -> Dictionary:
+	var out := {
+		"supported": supported,
+		"entries": entries,
+		"stats": {
+			"buffered": buffered,
+			"returned": entries.size(),
+			"dropped": dropped,
+			"capacity": capacity,
+		},
+	}
+	if not supported:
+		out["reason"] = reason
+	return out
 
 static func _rel_path(root: Node, node: Node) -> String:
 	if node == root:

@@ -2,6 +2,19 @@
 
 All notable changes to SceneGuard MCP are documented here.
 
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- Add `get_scene_tree`, a read-only tool that returns nodes under the editor scene, the running game, or a node path with `path`, `class`, `depth`, the `visible` state for canvas items, and the attached `script` path. `depth` defaults to 8 and `max_nodes` to 200, with `stats.truncated` set when the node cap cuts the tree short.
+- Add `get_runtime_logs`, a read-only tool that returns recent runtime errors and warnings from the running game on Godot 4.5 or newer, captured through Godot's `Logger` API into a 200-entry ring buffer. On Godot 4.3 and 4.4 it returns `supported: false` with a reason instead of failing. It needs the `SceneGuardRuntime` autoload.
+- Add Godot 4.5 to the CI test matrix.
+
+### Changed
+
+- Register both new tools with the existing read-only annotations. `audit_scene` input, output, and behavior are unchanged.
+- Document the new tools, the Godot 4.5+ requirement for runtime logs, and the runtime log limits in the README, addon README, website guides, and `llms.txt`.
+
 ## [0.4.0] - 2026-12-30
 
 ### Added

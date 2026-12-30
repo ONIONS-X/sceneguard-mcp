@@ -8,8 +8,17 @@ import {
   type AuditToolPayload,
   type BridgeRole,
   type HelloMessage,
+  type RuntimeLogsRequestMessage,
+  type RuntimeLogsResult,
+  type RuntimeLogsToolPayload,
+  type SceneTreeRequestMessage,
+  type SceneTreeResult,
+  type SceneTreeToolPayload,
+  type ToolPayload,
   isAuditResponseMessage,
   isHelloMessage,
+  isRuntimeLogsResponseMessage,
+  isSceneTreeResponseMessage,
 } from "./schema.js";
 
 type Client = {
@@ -18,16 +27,25 @@ type Client = {
   role: BridgeRole;
 };
 
+type RequestKind = "audit" | "tree" | "logs";
+
+type OutgoingRequest =
+  | Omit<AuditRequestMessage, "id">
+  | Omit<SceneTreeRequestMessage, "id">
+  | Omit<RuntimeLogsRequestMessage, "id">;
+
 type Pending = {
   id: string;
-  resolve: (value: AuditToolPayload) => void;
+  kind: RequestKind;
+  resolve: (value: ToolPayload) => void;
   timer: NodeJS.Timeout;
 };
 
 const DEFAULT_PORT = 6550;
 const REQUEST_TIMEOUT_MS = 3000;
-// Godot audit results are small (at most 500 issues). Cap frames so a stuck or
-// hostile client cannot make the server allocate huge buffers.
+// Godot responses are bounded (at most 500 issues, 1000 tree nodes, or 100 log
+// entries). Cap frames so a stuck or hostile client cannot make the server
+// allocate huge buffers.
 const MAX_PAYLOAD_BYTES = 1024 * 1024;
 const MAX_BRIDGE_CONNECTIONS = 32;
 
@@ -56,6 +74,13 @@ function rawToString(data: RawData): string {
   if (Array.isArray(data)) return Buffer.concat(data).toString("utf8");
   if (data instanceof ArrayBuffer) return Buffer.from(data).toString("utf8");
   return Buffer.from(data).toString("utf8");
+}
+
+function resultKindForType(type: unknown): RequestKind | null {
+  if (type === "audit_result") return "audit";
+  if (type === "scene_tree_result") return "tree";
+  if (type === "runtime_logs_result") return "logs";
+  return null;
 }
 
 type ListenState = "starting" | "listening" | "error";
@@ -136,6 +161,61 @@ export class GodotBridge {
   }
 
   async audit(input: AuditSceneInput): Promise<AuditToolPayload> {
+    const notReady = await this.readyError();
+    if (notReady) return notReady;
+
+    const selected = this.selectClient({ root: input.root, project: input.project });
+    if ("error" in selected) return selected;
+
+    const req: OutgoingRequest = {
+      type: "audit_scene",
+      root: input.root,
+      checks: [...input.checks],
+      depth: input.depth,
+      max_issues: input.max_issues,
+    };
+    return this.request<AuditToolPayload>(selected, req, "audit");
+  }
+
+  async getSceneTree(input: {
+    root: string;
+    depth: number;
+    max_nodes: number;
+    project?: string;
+  }): Promise<SceneTreeToolPayload> {
+    const notReady = await this.readyError();
+    if (notReady) return notReady;
+
+    const selected = this.selectClient({ root: input.root, project: input.project });
+    if ("error" in selected) return selected;
+
+    const req: OutgoingRequest = {
+      type: "get_scene_tree",
+      root: input.root,
+      depth: input.depth,
+      max_nodes: input.max_nodes,
+    };
+    return this.request<SceneTreeToolPayload>(selected, req, "tree");
+  }
+
+  async getRuntimeLogs(input: {
+    limit: number;
+    project?: string;
+  }): Promise<RuntimeLogsToolPayload> {
+    const notReady = await this.readyError();
+    if (notReady) return notReady;
+
+    const selected = this.selectClient({ runtimeOnly: true, project: input.project });
+    if ("error" in selected) return selected;
+
+    const req: OutgoingRequest = {
+      type: "get_runtime_logs",
+      limit: input.limit,
+    };
+    return this.request<RuntimeLogsToolPayload>(selected, req, "logs");
+  }
+
+  private async readyError(): Promise<AuditErrorResult | null> {
     await this.ready;
     if (this.listenState === "error") {
       return toError(
@@ -143,48 +223,61 @@ export class GodotBridge {
         `SceneGuard bridge cannot listen on 127.0.0.1:${this.port}: ${this.listenError ?? "unknown error"}. Another process (possibly another SceneGuard MCP server) may already be using this port.`,
       );
     }
+    return null;
+  }
 
-    const selected = this.selectClient(input);
-    if ("error" in selected) return selected;
-
-    const client = selected;
+  private async request<T extends ToolPayload>(
+    client: Client,
+    req: OutgoingRequest,
+    kind: RequestKind,
+  ): Promise<T | AuditErrorResult> {
     if (this.pendingByWs.has(client.ws)) {
-      return toError("INTERNAL", "A previous audit is still pending for this connection");
+      return toError("INTERNAL", "A previous request is still pending for this connection");
     }
 
     const id = `sg-${this.nextId++}`;
-    const req: AuditRequestMessage = {
-      type: "audit_scene",
-      id,
-      root: input.root,
-      checks: [...input.checks],
-      depth: input.depth,
-      max_issues: input.max_issues,
-    };
+    const message = { ...req, id } as
+      | AuditRequestMessage
+      | SceneTreeRequestMessage
+      | RuntimeLogsRequestMessage;
 
-    return await new Promise<AuditToolPayload>((resolve) => {
+    return await new Promise<T | AuditErrorResult>((resolve) => {
       const timer = setTimeout(() => {
-        this.pendingByWs.delete(client.ws);
-        resolve(toError("TIMEOUT", `No response from Godot within ${REQUEST_TIMEOUT_MS}ms`));
+        const pending = this.finishPending(client.ws, kind, id);
+        if (pending) {
+          pending.resolve(toError("TIMEOUT", `No response from Godot within ${REQUEST_TIMEOUT_MS}ms`));
+        }
       }, REQUEST_TIMEOUT_MS);
 
-      this.pendingByWs.set(client.ws, { id, resolve, timer });
+      this.pendingByWs.set(client.ws, {
+        id,
+        kind,
+        timer,
+        resolve: (value) => resolve(value as T | AuditErrorResult),
+      });
+
+      const fail = (msg: string) => {
+        const pending = this.finishPending(client.ws, kind, id);
+        if (pending) pending.resolve(toError("INTERNAL", msg));
+      };
 
       try {
-        client.ws.send(JSON.stringify(req), (err) => {
-          if (err) {
-            clearTimeout(timer);
-            this.pendingByWs.delete(client.ws);
-            resolve(toError("INTERNAL", `Failed to send request: ${err.message}`));
-          }
+        client.ws.send(JSON.stringify(message), (err) => {
+          if (err) fail(`Failed to send request: ${err.message}`);
         });
       } catch (err) {
-        clearTimeout(timer);
-        this.pendingByWs.delete(client.ws);
         const msg = err instanceof Error ? err.message : String(err);
-        resolve(toError("INTERNAL", `Failed to send request: ${msg}`));
+        fail(`Failed to send request: ${msg}`);
       }
     });
+  }
+
+  private finishPending(ws: WebSocket, kind: RequestKind, id: string): Pending | null {
+    const pending = this.pendingByWs.get(ws);
+    if (!pending || pending.id !== id || pending.kind !== kind) return null;
+    clearTimeout(pending.timer);
+    this.pendingByWs.delete(ws);
+    return pending;
   }
 
   private onConnection(ws: WebSocket): void {
@@ -230,12 +323,8 @@ export class GodotBridge {
     }
 
     if (isAuditResponseMessage(parsed)) {
-      const pending = this.pendingByWs.get(ws);
+      const pending = this.finishPending(ws, "audit", parsed.id);
       if (!pending) return; // unknown/late
-      if (parsed.id !== pending.id) return; // ignore mismatched/late ids
-      clearTimeout(pending.timer);
-      this.pendingByWs.delete(ws);
-
       if (parsed.ok === false) {
         pending.resolve({ ok: false, error: parsed.error });
         return;
@@ -259,15 +348,65 @@ export class GodotBridge {
       return;
     }
 
-    // Malformed audit_result for the active request -> BAD_RESPONSE.
+    if (isSceneTreeResponseMessage(parsed)) {
+      const pending = this.finishPending(ws, "tree", parsed.id);
+      if (!pending) return;
+      if (parsed.ok === false) {
+        pending.resolve({ ok: false, error: parsed.error });
+        return;
+      }
+
+      const nodes = parsed.result.nodes;
+      const result: SceneTreeResult = {
+        ok: true,
+        root: parsed.result.root,
+        source: parsed.result.source,
+        nodes,
+        stats: {
+          returned: nodes.length,
+          truncated: Boolean(parsed.result.stats.truncated),
+        },
+      };
+      pending.resolve(result);
+      return;
+    }
+
+    if (isRuntimeLogsResponseMessage(parsed)) {
+      const pending = this.finishPending(ws, "logs", parsed.id);
+      if (!pending) return;
+      if (parsed.ok === false) {
+        pending.resolve({ ok: false, error: parsed.error });
+        return;
+      }
+
+      const entries = parsed.result.entries;
+      const stats = parsed.result.stats;
+      const result: RuntimeLogsResult = {
+        ok: true,
+        supported: parsed.result.supported,
+        entries,
+        stats: {
+          buffered: stats.buffered,
+          returned: entries.length,
+          dropped: stats.dropped,
+          capacity: stats.capacity,
+        },
+      };
+      if (parsed.result.reason !== undefined) {
+        result.reason = parsed.result.reason;
+      }
+      pending.resolve(result);
+      return;
+    }
+
+    // Malformed result for the active request -> BAD_RESPONSE.
     if (parsed && typeof parsed === "object") {
       const v = parsed as Record<string, unknown>;
-      if (v.type === "audit_result" && typeof v.id === "string") {
-        const pending = this.pendingByWs.get(ws);
-        if (pending && v.id === pending.id) {
-          clearTimeout(pending.timer);
-          this.pendingByWs.delete(ws);
-          pending.resolve(toError("BAD_RESPONSE", "Malformed audit_result from Godot"));
+      const kind = resultKindForType(v.type);
+      if (kind && typeof v.id === "string") {
+        const pending = this.finishPending(ws, kind, v.id);
+        if (pending) {
+          pending.resolve(toError("BAD_RESPONSE", `Malformed ${String(v.type)} from Godot`));
           return;
         }
       }
@@ -300,25 +439,33 @@ export class GodotBridge {
     }
   }
 
-  private selectClient(input: AuditSceneInput): Client | AuditErrorResult {
+  private selectClient(input: {
+    root?: string;
+    project?: string;
+    runtimeOnly?: boolean;
+  }): Client | AuditErrorResult {
     const ready = Array.from(this.clients).filter((c) => c.ws.readyState === WebSocket.OPEN);
     const projectMatches = input.project
       ? ready.filter((c) => c.hello.project === input.project)
       : ready;
 
-    const preferredRoles: BridgeRole[] =
-      input.root === "scene"
-        ? ["editor"]
-        : input.root === "running"
-          ? ["runtime"]
-          : ["runtime", "editor"];
-
     let matches: Client[] = [];
-    for (const role of preferredRoles) {
-      const roleMatches = projectMatches.filter((c) => c.role === role);
-      if (roleMatches.length > 0) {
-        matches = roleMatches;
-        break;
+    if (input.runtimeOnly) {
+      matches = projectMatches.filter((c) => c.role === "runtime");
+    } else {
+      const preferredRoles: BridgeRole[] =
+        input.root === "scene"
+          ? ["editor"]
+          : input.root === "running"
+            ? ["runtime"]
+            : ["runtime", "editor"];
+
+      for (const role of preferredRoles) {
+        const roleMatches = projectMatches.filter((c) => c.role === role);
+        if (roleMatches.length > 0) {
+          matches = roleMatches;
+          break;
+        }
       }
     }
 
@@ -333,6 +480,14 @@ export class GodotBridge {
         return toError(
           "NO_CONNECTION",
           `No Godot bridge connected for project '${input.project}'. Connected: ${names}`,
+        );
+      }
+      if (input.runtimeOnly) {
+        const names = ready.map(describe).join(", ");
+        return toError(
+          "NO_CONNECTION",
+          "'get_runtime_logs' requires runtime_bridge.gd as an autoload. No runtime bridge connected. Connected: " +
+            names,
         );
       }
       if (input.root === "running") {

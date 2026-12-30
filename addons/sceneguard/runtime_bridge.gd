@@ -5,12 +5,14 @@ extends Node
 #   Project Settings -> Autoload -> Path: res://addons/sceneguard/runtime_bridge.gd
 
 const Core = preload("res://addons/sceneguard/sceneguard_core.gd")
+const LOGS_SCRIPT := "res://addons/sceneguard/runtime_logs.gd"
 
 var _peer: WebSocketPeer = WebSocketPeer.new()
 var _connected := false
 var _hello_sent := false
 var _reconnect_left := 0.0
 var _enabled := false
+var _log_collector = null
 
 func _ready() -> void:
 	# Keep answering audits while the game is paused.
@@ -23,10 +25,14 @@ func _ready() -> void:
 	if not _enabled:
 		set_process(false)
 		return
+	_setup_logs()
 	_reconnect_left = 0.0
 	_connect()
 
 func _exit_tree() -> void:
+	if _log_collector != null:
+		OS.call("remove_logger", _log_collector)
+		_log_collector = null
 	_close_peer()
 
 func _process(delta: float) -> void:
@@ -90,11 +96,20 @@ func _drain_packets() -> void:
 		_handle_message(parsed)
 
 func _handle_message(msg: Dictionary) -> void:
+	var msg_type := str(msg.get("type", ""))
+	if msg_type == "get_runtime_logs":
+		_handle_logs(msg)
+		return
+	if msg_type == "get_scene_tree":
+		_handle_tree(msg)
+		return
 	var req := Core.parse_request(msg)
 	if not bool(req.get("ok", false)):
 		return
-	var id: String = req["id"]
+	_handle_audit(req)
 
+func _handle_audit(req: Dictionary) -> void:
+	var id: String = req["id"]
 	var root_info := _resolve_root(str(req["root"]))
 	if not bool(root_info.get("ok", false)):
 		_send_json(Core.error_result(id, str(root_info.get("code", "BAD_ROOT")), str(root_info.get("msg", "Unable to resolve root"))))
@@ -105,6 +120,50 @@ func _handle_message(msg: Dictionary) -> void:
 	var checks: Array[String] = req["checks"]
 	var result := Core.audit(root, source, checks, int(req["depth"]), int(req["max_issues"]))
 	_send_json(Core.success_result(id, result))
+
+func _handle_tree(msg: Dictionary) -> void:
+	var req := Core.parse_tree_request(msg)
+	if not bool(req.get("ok", false)):
+		return
+	var id: String = req["id"]
+	var root_info := _resolve_root(str(req["root"]))
+	if not bool(root_info.get("ok", false)):
+		_send_json(Core.error_result(id, str(root_info.get("code", "BAD_ROOT")), str(root_info.get("msg", "Unable to resolve root")), "scene_tree_result"))
+		return
+	var result := Core.build_tree(root_info["node"], str(root_info["source"]), int(req["depth"]), int(req["max_nodes"]))
+	_send_json(Core.tree_success_result(id, result))
+
+func _handle_logs(msg: Dictionary) -> void:
+	var req := Core.parse_logs_request(msg)
+	if not bool(req.get("ok", false)):
+		return
+	_send_json(Core.logs_success_result(str(req["id"]), _logs_result(int(req["limit"]))))
+
+func _logs_supported() -> bool:
+	return ClassDB.class_exists("Logger") and OS.has_method("add_logger") and OS.has_method("remove_logger")
+
+func _setup_logs() -> void:
+	if not _logs_supported():
+		return
+	if not ResourceLoader.exists(LOGS_SCRIPT):
+		return
+	var script = load(LOGS_SCRIPT)
+	if script == null:
+		return
+	_log_collector = script.new()
+	if _log_collector == null:
+		return
+	OS.call("add_logger", _log_collector)
+
+func _logs_result(limit: int) -> Dictionary:
+	if _log_collector == null:
+		if _logs_supported():
+			return Core.logs_result(false, [], 0, 0, 0, "Runtime log capture could not start. Check the Godot console for addon script errors.")
+		var info := Engine.get_version_info()
+		var version := "%d.%d" % [int(info.get("major", 0)), int(info.get("minor", 0))]
+		return Core.logs_result(false, [], 0, 0, 0, "Runtime log capture requires Godot 4.5 or newer (connected: Godot %s)." % version)
+	var snap: Dictionary = _log_collector.snapshot(limit)
+	return Core.logs_result(true, snap["entries"], int(snap["buffered"]), int(snap["dropped"]), int(_log_collector.capacity()), "")
 
 func _send_json(obj: Dictionary) -> bool:
 	if _peer == null or _peer.get_ready_state() != WebSocketPeer.STATE_OPEN:

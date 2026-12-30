@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-SceneGuard MCP checks Godot 4 scenes for common UI and connection problems. Its `audit_scene` tool checks either the scene open in the editor or the running game. It only reports issues; it does not change your project.
+SceneGuard MCP checks Godot 4 scenes for common UI and connection problems. Its `audit_scene` tool checks either the scene open in the editor or the running game. Two more read-only tools, `get_scene_tree` and `get_runtime_logs`, let your agent inspect the node tree and read recent errors and warnings from the running game. SceneGuard only reports; it does not change your project.
 
 [![npm](https://img.shields.io/npm/v/sceneguard-mcp.svg)](https://www.npmjs.com/package/sceneguard-mcp)
 [![CI](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml)
@@ -29,11 +29,11 @@ The clip uses a small idle game whose entire HUD is created at runtime in `game.
 
 `CLICK_BLOCKED` samples the center of each visible, enabled interactive control and names the topmost control that would receive the click (`blocked_by`, `point`). `TEXT_CLIPPED` checks `Label` and button controls with `clip_text` enabled and overrun trimming off, plus `RichTextLabel` controls that do not fit their content, and reports the measured `content` size and clipped `axes` (`x`, `y`, or `xy`).
 
-SceneGuard needs the Godot addon and a live connection: open the editor with the plugin enabled, or run the game with the runtime autoload. It cannot inspect `.tscn` files offline. The MCP server has no tools for editing scenes, reading files, running shell commands, or taking screenshots.
+SceneGuard needs the Godot addon and a live connection: open the editor with the plugin enabled, or run the game with the runtime autoload. It cannot inspect `.tscn` files offline. The MCP server has three read-only tools and no tools for editing scenes, reading files, running shell commands, or taking screenshots.
 
 ## Requirements
 
-- Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8)
+- Godot 4.3 or newer (tested on 4.3, 4.4, and 4.8). `get_runtime_logs` needs Godot 4.5 or newer; older versions return `supported: false`.
 - Node.js 20 or newer
 - An MCP client that can run a local stdio server (OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, and similar)
 
@@ -108,6 +108,10 @@ Open a scene in Godot or run the game, then ask your MCP client:
 
 > Audit the running game with `audit_scene`, group the issues by code, and suggest a fix for each.
 
+You can also ask for the scene tree or recent runtime errors:
+
+> Show me the running scene tree with `get_scene_tree`, then check `get_runtime_logs` for errors.
+
 ## Example output
 
 Calling `audit_scene` with `{"root": "running"}` returns:
@@ -145,7 +149,59 @@ If the server cannot complete a check, it returns an error like this:
 
 Error codes: `NO_CONNECTION`, `MULTIPLE_CONNECTIONS`, `NO_SCENE`, `BAD_ROOT`, `TIMEOUT`, `BAD_RESPONSE`, `INTERNAL`.
 
+### Scene tree output
+
+Calling `get_scene_tree` with `{"root": "running", "depth": 2}` returns:
+
+```json
+{
+  "ok": true,
+  "root": "/root/Main",
+  "source": "running",
+  "nodes": [
+    { "path": "Main", "class": "Node", "depth": 0, "script": "res://main.gd" },
+    { "path": "UI", "class": "CanvasLayer", "depth": 1 },
+    { "path": "UI/HUD", "class": "Control", "depth": 2, "visible": true }
+  ],
+  "stats": { "returned": 3, "truncated": false }
+}
+```
+
+`visible` is included for `CanvasItem` nodes and reflects `is_visible_in_tree()`. `script` is included when the node has an attached script with a resource path.
+
+### Runtime logs output
+
+Calling `get_runtime_logs` with `{"limit": 2}` on a running game in Godot 4.5 or newer returns:
+
+```json
+{
+  "ok": true,
+  "supported": true,
+  "entries": [
+    {
+      "level": "warning",
+      "message": "CrewPanel has no hire handler",
+      "function": "push_warning",
+      "file": "core/variant/variant_utility.cpp",
+      "line": 1034
+    },
+    {
+      "level": "script",
+      "message": "Attempt to call function 'hire' in base 'null instance' on a null instance.",
+      "function": "_on_hire_pressed",
+      "file": "res://ui/hud.gd",
+      "line": 42
+    }
+  ],
+  "stats": { "buffered": 2, "returned": 2, "dropped": 0, "capacity": 200 }
+}
+```
+
+On Godot 4.3 or 4.4, the same call succeeds with `"supported": false`, a `reason`, empty `entries`, and zeroed `stats`. An editor connection alone is not enough: `get_runtime_logs` returns `NO_CONNECTION` and names `runtime_bridge.gd`.
+
 ## Parameters
+
+### `audit_scene`
 
 | Field | Default | Notes |
 | --- | --- | --- |
@@ -156,6 +212,24 @@ Error codes: `NO_CONNECTION`, `MULTIPLE_CONNECTIONS`, `NO_SCENE`, `BAD_ROOT`, `T
 | `project` | none | Project name filter, for when more than one editor or game is connected. |
 
 Use `root: "scene"` to check the editor scene and `root: "running"` to check the running game. A node path checks the running game first, then the editor. If several Godot projects are connected, set `project` to choose one; otherwise SceneGuard returns `MULTIPLE_CONNECTIONS` with their names.
+
+### `get_scene_tree`
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `root` | `"scene"` | Same routing as `audit_scene`: editor scene, running game, or a node path. |
+| `depth` | `8` | 0 to 64. `0` returns only the root. |
+| `max_nodes` | `200` | 1 to 1000. `stats.truncated` is `true` only when this cap cuts nodes off. |
+| `project` | none | Project name filter. |
+
+### `get_runtime_logs`
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `limit` | `50` | 1 to 100. Returns the most recent entries, oldest first. |
+| `project` | none | Project name filter. |
+
+`get_runtime_logs` talks only to the runtime bridge, never the editor. If several games are running, set `project`; otherwise SceneGuard returns `MULTIPLE_CONNECTIONS`.
 
 ## Things to know
 
@@ -169,6 +243,9 @@ Use `root: "scene"` to check the editor scene and `root: "running"` to check the
 - **This is a structural check, not a full QA suite.** It does not judge visual design, test multiple resolutions, or inspect gameplay logic, animations, rendering, or performance. Review reported issues in your project, and check the scene in Godot before calling it fixed.
 - **Signals:** editor-internal connections (`Class::method`), custom callables, and (in editor audits) targets outside the edited scene are ignored.
 - **Paths:** only script variables are checked, not built-in engine properties.
+- **Scene tree reads are shallow by default.** `get_scene_tree` starts at depth 0 and walks breadth-first up to `depth` (default 8) and `max_nodes` (default 200). A depth limit is not reported as truncation, because you asked for it. Each node lists `path`, `class`, `depth`, `visible` for canvas items, and `script` when a script is attached.
+- **Runtime logs cover errors and warnings only.** `get_runtime_logs` needs Godot 4.5 or newer, because it uses Godot's `Logger` API. On Godot 4.3 and 4.4 it returns `supported: false` with a `reason`. It keeps the last 200 engine messages from `push_error`, `push_warning`, script errors, and shader errors in a ring buffer; regular `print` output is skipped. Messages are clipped at 1000 characters, file paths at 300, and function names at 200. Lines and tabs are kept; other control characters are stripped. Watching the log starts when the runtime autoload starts.
+- **Runtime logs can contain game text.** Messages come from your running game, so treat them like any other output your game produces. Entries are capped, plain data, and never contain file contents unless your game logged them.
 - **One request at a time, 3 second timeout.** Very large scenes with expensive property getters can hit the limit; lower `depth` or run fewer checks.
 - **The addon runs inside your project.** It reads nodes and script properties, and `node.get(prop)` can call GDScript getters the same way your own code would.
 - **Runtime audits work while the game is paused,** since the autoload uses `PROCESS_MODE_ALWAYS`. In exported release builds the autoload does nothing unless `SCENEGUARD_ENABLE_RUNTIME=1` is set.
@@ -183,7 +260,7 @@ Use `root: "scene"` to check the editor scene and `root: "running"` to check the
 
 ## Security
 
-- The MCP server exposes one read-only tool. There are no file, shell, editor, or screenshot tools.
+- The MCP server exposes three read-only tools: `audit_scene`, `get_scene_tree`, and `get_runtime_logs`. There are no file, shell, editor, or screenshot tools.
 - The bridge listens on `127.0.0.1` only. WebSocket handshakes that carry a browser `Origin` header are rejected, so a website you visit can't register itself as a Godot bridge and feed fake issues to your agent.
 - Frames are capped at 1 MiB, and at most 32 bridge connections are allowed at once.
 - Input strings have length limits, and hello/response messages from Godot are validated before they're returned.
@@ -194,7 +271,8 @@ Use `root: "scene"` to check the editor scene and `root: "running"` to check the
 | Symptom | Likely cause |
 | --- | --- |
 | `NO_CONNECTION` with `root: "scene"` | Godot isn't open, the SceneGuard plugin isn't enabled, or the MCP server hasn't finished starting. |
-| `NO_CONNECTION` with `root: "running"` | The game isn't running or `SceneGuardRuntime` isn't in the autoload list. |
+| `NO_CONNECTION` with `root: "running"` or `get_runtime_logs` | The game isn't running or `SceneGuardRuntime` isn't in the autoload list. `get_runtime_logs` never uses the editor bridge. |
+| `get_runtime_logs` returns `supported: false` | The running game is on Godot 4.3 or 4.4. Runtime log capture needs Godot 4.5 or newer. |
 | `INTERNAL` mentioning the port | Something else (often an older SceneGuard MCP process) is using port 6550. Close it or set `SCENEGUARD_PORT` on both sides. |
 | `MULTIPLE_CONNECTIONS` | More than one editor or game is connected. Pass `project` with the name from the error message. |
 | `TIMEOUT` | The audit took more than 3 seconds. Lower `depth`, or run fewer checks. |
@@ -207,7 +285,7 @@ MCP client (stdio)
       |
       v
 sceneguard-mcp (Node.js)
-  |-- tool: audit_scene
+  |-- tools: audit_scene, get_scene_tree, get_runtime_logs
   `-- WebSocket server on 127.0.0.1:6550
             ^
             | first message: hello { role: "editor" | "runtime" }
@@ -228,9 +306,9 @@ npm test
 npm start
 ```
 
-`npm test` builds the TypeScript and runs the test suite: bridge routing, response validation for every issue code, port conflicts, browser-origin rejection, frame size limits, and the `install-addon` CLI. Tests use ports 17600-17614 so they don't clash with a server running on 6550.
+`npm test` builds the TypeScript and runs the test suite: bridge routing for all three tools, response validation for every issue code, scene tree and runtime log payloads, port conflicts, browser-origin rejection, frame size limits, and the `install-addon` CLI. Tests use ports 17600-17621 so they don't clash with a server running on 6550.
 
-The Godot audit core has an integration check that runs in CI on Godot 4.3, 4.4, and 4.8. Run it locally with Godot 4.3 or newer:
+The Godot audit core has an integration check that runs in CI on Godot 4.3, 4.4, 4.5, and 4.8. The runtime log collector is only exercised on Godot 4.5 and newer; older versions check the graceful unsupported path. Run it locally with Godot 4.3 or newer:
 
 ```sh
 godot --headless --path . --script tests/godot/sceneguard_core_test.gd

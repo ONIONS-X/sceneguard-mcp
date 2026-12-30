@@ -19,6 +19,14 @@ Both connect to `ws://127.0.0.1:6550`, where the `sceneguard-mcp` Node process l
 
 The MCP server reads the scene tree and reports issues. It does not edit scenes. The addon is tested on Godot 4.3, 4.4, and 4.8.
 
+## What the tools use
+
+- `audit_scene` works through the editor plugin for `root: "scene"` and through the runtime autoload for `root: "running"`.
+- `get_scene_tree` works through either bridge using the same `root` routing.
+- `get_runtime_logs` uses the runtime autoload only. It needs Godot 4.5 or newer, where `Logger` and `OS.add_logger()` exist. On Godot 4.3 and 4.4 it returns `supported: false` with a reason instead of an error. The autoload keeps the last 200 engine errors and warnings (`push_error`, `push_warning`, script errors, shader errors) in memory; regular `print` output is not collected.
+
+Runtime log capture starts when the `SceneGuardRuntime` autoload starts and stops when it leaves the tree. It is off in exported release builds along with the rest of the runtime bridge unless `SCENEGUARD_ENABLE_RUNTIME=1` is set.
+
 ## Ignore intentional overlaps
 
 SceneGuard skips containers and controls with visible `Control` children in overlap checks. It also skips leaf controls that cannot take clicks: non-interactive controls (not a `BaseButton` and with `focus_mode` set to None) with `mouse_filter` set to Ignore. Interactive controls and leaves with Stop or Pass are still reported when they overlap.

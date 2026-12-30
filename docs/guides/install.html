@@ -209,6 +209,7 @@
                   <div class="callout warn">
                     <p><strong>Getting <code>NO_CONNECTION</code>?</strong> Check two things first: Godot is open with the SceneGuard plugin enabled (or the game is running with the <code>SceneGuardRuntime</code> autoload), and you restarted your AI client after editing its config.</p>
                   </div>
+                  <p>Two more read-only tools come with the server. Ask for <code>get_scene_tree</code> when the agent needs the node list, classes, visibility, or attached scripts. Ask for <code>get_runtime_logs</code> when you want recent errors and warnings from the running game; it uses the runtime autoload and needs Godot 4.5 or newer, and on Godot 4.3 and 4.4 it returns <code>supported: false</code> with a reason.</p>
                 </div>
               </li>
             </ol>

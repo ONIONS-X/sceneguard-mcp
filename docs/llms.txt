@@ -1,6 +1,6 @@
 # SceneGuard MCP
 
-> SceneGuard checks Godot 4 scenes for UI layout problems (including covered clicks and clipped text), broken signal connections, and NodePaths that point to missing nodes. Use `audit_scene` to check the editor scene or running game. It reports issues; it does not edit your project.
+> SceneGuard checks Godot 4 scenes for UI layout problems (including covered clicks and clipped text), broken signal connections, and NodePaths that point to missing nodes. It also reads the scene tree and recent runtime errors and warnings from the running game. It reports; it does not edit your project.
 
 Canonical site: https://onions-x.github.io/sceneguard-mcp/
 Guides: https://onions-x.github.io/sceneguard-mcp/guides/
@@ -17,7 +17,13 @@ License: MIT
 - [Read layout findings](https://onions-x.github.io/sceneguard-mcp/guides/layout-auditing.html): understand the six layout codes, from overflow and overlap to blocked clicks and clipped text.
 - [Use an AI agent workflow](https://onions-x.github.io/sceneguard-mcp/guides/agent-workflow.html): audit, review, fix, and recheck.
 
-## What it checks
+## Tools
+
+- `audit_scene`: read-only checks with `root`, `checks`, `depth` (default 16), `max_issues` (default 100), and `project`.
+- `get_scene_tree`: read-only node list with `root`, `depth` (default 8), `max_nodes` (default 200), and `project`. Returns `path`, `class`, `depth`, `visible` for canvas items, and attached `script`.
+- `get_runtime_logs`: recent runtime errors and warnings from the running game with `limit` (default 50, max 100) and `project`. Requires Godot 4.5 or newer and the runtime autoload; returns `supported: false` with a reason on 4.3 and 4.4.
+
+## What `audit_scene` checks
 
 - layout: `OVERFLOW`, `OVERLAP`, `OFFSCREEN`, `NEG_SIZE`, `CLICK_BLOCKED`, `TEXT_CLIPPED` on visible Control nodes
 - signals: `SIG_MISSING_TARGET`, `SIG_MISSING_METHOD`
@@ -54,7 +60,8 @@ Use `root: "scene"` for the scene open in the editor and `root: "running"` for t
 - Any node can set `sceneguard_ignore` metadata to one code (`"OVERLAP"`) or an array of codes, case-insensitively, to silence only those codes. For `OVERLAP` and `CLICK_BLOCKED`, either participant can set it.
 - Overlap checks stop after 100,000 sibling pairs and set `stats.truncated` when the limit is reached.
 - `CLICK_BLOCKED` samples the target's center only, and `TEXT_CLIPPED` is measured from fonts, theme icons, and stylebox margins with 1px of rounding tolerance.
-- Tested on Godot 4.3, 4.4, and 4.8.
+- `get_runtime_logs` keeps the last 200 engine errors and warnings, oldest dropped first, and skips regular print output. `get_scene_tree` stops at `max_nodes` and sets `stats.truncated`.
+- Tested on Godot 4.3, 4.4, and 4.8, with core checks on 4.5 as well. Runtime log capture needs Godot 4.5+.
 
 ## Links
 

@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.ONIONS-X/sceneguard",
   "title": "SceneGuard - UI checks for Godot 4",
-  "description": "Read-only Godot 4 MCP server: UI layout (including covered clicks and clipped text), signal, and NodePath checks in the editor or running game.",
+  "description": "Read-only Godot 4 MCP server: UI layout (including covered clicks and clipped text), signal, and NodePath checks, plus scene tree inspection and runtime error logs.",
   "websiteUrl": "https://onions-x.github.io/sceneguard-mcp/",
   "repository": {
     "url": "https://github.com/ONIONS-X/sceneguard-mcp",
     "source": "github"
   },
-  "version": "0.4.0",
+  "version": "0.5.0",
   "icons": [
     {
       "src": "https://onions-x.github.io/sceneguard-mcp/icon.png",
@@ -23,7 +23,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "sceneguard-mcp",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "transport": {
         "type": "stdio"
       },

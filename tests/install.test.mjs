@@ -61,6 +61,7 @@ test("install-addon copies addon and preserves existing project.godot settings",
       "sceneguard.gd",
       "sceneguard_core.gd",
       "runtime_bridge.gd",
+      "runtime_logs.gd",
     ]) {
       assert.equal(fs.existsSync(path.join(addon, file)), true, `${file} should exist`);
     }

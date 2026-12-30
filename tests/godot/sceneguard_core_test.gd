@@ -27,6 +27,8 @@ func _run() -> void:
 	await _test_ignore_metadata()
 	await _test_signals_and_paths()
 	await _test_large_sibling_cap()
+	await _test_scene_tree()
+	await _test_runtime_logs()
 	if _failures.is_empty():
 		print("SceneGuard Godot core checks passed")
 		quit(0)
@@ -640,3 +642,177 @@ func _test_large_sibling_cap() -> void:
 	_expect(not _has_code(result, "OVERLAP"), "Expected spaced siblings not to overlap")
 	_dispose(scene)
 	await process_frame
+
+# ---------------------------------------------------------------------------
+# Scene tree and runtime logs
+# ---------------------------------------------------------------------------
+
+func _test_scene_tree() -> void:
+	var scene := _new_scene("TreeProbe", Vector2(300, 200))
+	var box := Control.new()
+	box.name = "Box"
+	box.position = Vector2(10, 20)
+	box.size = Vector2(120, 80)
+	scene.add_child(box)
+	var label := Label.new()
+	label.name = "Title"
+	label.text = "Hello"
+	label.size = Vector2(80, 24)
+	box.add_child(label)
+	var hidden := Control.new()
+	hidden.name = "Hidden"
+	hidden.visible = false
+	hidden.size = Vector2(10, 10)
+	box.add_child(hidden)
+	var timer := Timer.new()
+	timer.name = "Ticker"
+	box.add_child(timer)
+	await process_frame
+
+	var tree := Core.build_tree(scene, "running", 8, 100)
+	_expect(str(tree.get("root", "")) == "/root/TreeProbe", "Expected tree root to use the absolute path, got %s" % str(tree.get("root", "")))
+	_expect(str(tree.get("source", "")) == "running", "Expected tree source to be running")
+	var nodes: Array = tree.get("nodes", [])
+	_expect(nodes.size() == 5, "Expected 5 tree nodes, got %d" % nodes.size())
+	_expect(int(tree.get("stats", {}).get("returned", -1)) == 5, "Expected tree stats.returned to be 5")
+	_expect(tree.get("stats", {}).get("truncated", true) == false, "Expected full tree not to be truncated")
+	var by_path := {}
+	for entry in nodes:
+		by_path[str(entry.get("path", ""))] = entry
+	_expect(by_path.has("TreeProbe"), "Expected root node path TreeProbe")
+	_expect(str(by_path.get("TreeProbe", {}).get("class", "")) == "Control", "Expected root class Control")
+	_expect(int(by_path.get("TreeProbe", {}).get("depth", -1)) == 0, "Expected root depth 0")
+	_expect(by_path.get("TreeProbe", {}).get("visible", false) == true, "Expected root visible true")
+	var box_entry: Dictionary = by_path.get("Box", {})
+	_expect(str(box_entry.get("class", "")) == "Control", "Expected Box class Control")
+	_expect(int(box_entry.get("depth", -1)) == 1, "Expected Box depth 1")
+	var label_entry: Dictionary = by_path.get("Box/Title", {})
+	_expect(str(label_entry.get("class", "")) == "Label", "Expected Title class Label")
+	_expect(int(label_entry.get("depth", -1)) == 2, "Expected Title depth 2")
+	var hidden_entry: Dictionary = by_path.get("Box/Hidden", {})
+	_expect(hidden_entry.get("visible", true) == false, "Expected hidden Control visible false")
+	var timer_entry: Dictionary = by_path.get("Box/Ticker", {})
+	_expect(not timer_entry.has("visible"), "Expected non-CanvasItem node to omit visible")
+	_expect(not timer_entry.has("script"), "Expected plain node to omit script")
+
+	var shallow := Core.build_tree(scene, "running", 1, 100)
+	var shallow_paths: Array[String] = []
+	for entry in shallow.get("nodes", []):
+		shallow_paths.append(str(entry.get("path", "")))
+	_expect(shallow_paths == ["TreeProbe", "Box"], "Expected depth 1 tree to include the root and direct child only, got %s" % str(shallow_paths))
+	_expect(shallow.get("stats", {}).get("truncated", true) == false, "Expected depth limit alone not to set truncated")
+
+	var capped := Core.build_tree(scene, "running", 8, 3)
+	_expect(capped.get("nodes", []).size() == 3, "Expected max_nodes to cap the tree at 3 nodes")
+	_expect(capped.get("stats", {}).get("truncated", false) == true, "Expected tree cut by max_nodes to report truncated")
+	var exact := Core.build_tree(scene, "running", 8, 5)
+	_expect(exact.get("stats", {}).get("truncated", true) == false, "Expected exact node count not to report truncated")
+
+	var parsed := Core.parse_tree_request({"type": "get_scene_tree", "id": "t1"})
+	_expect(parsed.get("ok", false) == true, "Expected parse_tree_request to accept get_scene_tree")
+	_expect(str(parsed.get("root", "")) == "scene", "Expected tree default root scene")
+	_expect(int(parsed.get("depth", -1)) == 8, "Expected tree default depth 8")
+	_expect(int(parsed.get("max_nodes", -1)) == 200, "Expected tree default max_nodes 200")
+	var clamped := Core.parse_tree_request({"type": "get_scene_tree", "id": "t2", "depth": 999, "max_nodes": -5})
+	_expect(int(clamped.get("depth", -1)) == 64, "Expected tree depth clamped to 64")
+	_expect(int(clamped.get("max_nodes", -1)) == 1, "Expected tree max_nodes clamped to 1")
+	var rejected := Core.parse_tree_request({"type": "audit_scene", "id": "t3"})
+	_expect(rejected.get("ok", true) == false, "Expected parse_tree_request to reject audit_scene")
+	var msg := Core.tree_success_result("t4", tree)
+	_expect(str(msg.get("type", "")) == "scene_tree_result", "Expected tree success result type")
+	var err := Core.error_result("t5", "BAD_ROOT", "missing", "scene_tree_result")
+	_expect(str(err.get("type", "")) == "scene_tree_result", "Expected tree error result type override")
+	_expect(str(err.get("error", {}).get("code", "")) == "BAD_ROOT", "Expected tree error result code")
+	_dispose(scene)
+	await process_frame
+
+func _test_runtime_logs() -> void:
+	var parsed := Core.parse_logs_request({"type": "get_runtime_logs", "id": "l1"})
+	_expect(parsed.get("ok", false) == true, "Expected parse_logs_request to accept get_runtime_logs")
+	_expect(int(parsed.get("limit", -1)) == 50, "Expected logs default limit 50")
+	var clamped := Core.parse_logs_request({"type": "get_runtime_logs", "id": "l2", "limit": 999})
+	_expect(int(clamped.get("limit", -1)) == 100, "Expected logs limit clamped to 100")
+	var rejected := Core.parse_logs_request({"type": "audit_scene", "id": "l3"})
+	_expect(rejected.get("ok", true) == false, "Expected parse_logs_request to reject audit_scene")
+
+	var unsupported := Core.logs_result(false, [], 0, 0, 0, "needs 4.5")
+	_expect(unsupported.get("supported", true) == false, "Expected unsupported logs result")
+	_expect(str(unsupported.get("reason", "")) == "needs 4.5", "Expected unsupported logs reason")
+	_expect(unsupported.get("stats", {}).get("returned", -1) == 0, "Expected unsupported logs returned 0")
+	_expect(unsupported.get("stats", {}).get("capacity", -1) == 0, "Expected unsupported logs capacity 0")
+
+	var supported := Core.logs_result(true, [{"level": "error", "message": "boom"}], 4, 2, 200)
+	_expect(supported.get("supported", false) == true, "Expected supported logs result")
+	_expect(not supported.has("reason"), "Expected supported logs result to omit reason")
+	_expect(supported.get("stats", {}).get("returned", -1) == 1, "Expected logs returned to match entries")
+	_expect(supported.get("stats", {}).get("dropped", -1) == 2, "Expected logs dropped count")
+	_expect(supported.get("stats", {}).get("capacity", -1) == 200, "Expected logs capacity")
+
+	var msg := Core.logs_success_result("l4", supported)
+	_expect(str(msg.get("type", "")) == "runtime_logs_result", "Expected logs success result type")
+	var err := Core.error_result("l5", "BAD_ROOT", "missing", "runtime_logs_result")
+	_expect(str(err.get("type", "")) == "runtime_logs_result", "Expected logs error result type override")
+
+	var has_logger := ClassDB.class_exists("Logger") and OS.has_method("add_logger")
+	var bridge = load("res://addons/sceneguard/runtime_bridge.gd").new()
+	bridge._setup_logs()
+	var bridge_logs: Dictionary = bridge._logs_result(10)
+	if has_logger:
+		_expect(bridge_logs.get("supported", false) == true, "Expected runtime log capture to start on Godot 4.5+")
+		bridge._log_collector._log_error("fn", "res://x.gd", 12, "code text", "rationale text", false, 1, [])
+		var with_log: Dictionary = bridge._logs_result(10)
+		var entries: Array = with_log.get("entries", [])
+		_expect(entries.size() >= 1, "Expected runtime logs capture to return the logged warning")
+		if entries.size() >= 1:
+			var entry: Dictionary = entries[entries.size() - 1]
+			_expect(str(entry.get("level", "")) == "warning", "Expected warning level")
+			_expect(str(entry.get("message", "")) == "rationale text", "Expected rationale as message")
+			_expect(str(entry.get("function", "")) == "fn", "Expected log function")
+			_expect(str(entry.get("file", "")) == "res://x.gd", "Expected log file")
+			_expect(int(entry.get("line", -1)) == 12, "Expected log line")
+	else:
+		_expect(bridge_logs.get("supported", true) == false, "Expected runtime log capture to be unsupported before Godot 4.5")
+		_expect(str(bridge_logs.get("reason", "")).contains("Godot 4.5"), "Expected unsupported reason to mention Godot 4.5")
+		_expect(str(bridge_logs.get("reason", "")).contains(str(int(Engine.get_version_info().get("minor", 0)))), "Expected unsupported reason to include the connected minor version")
+	bridge._exit_tree()
+	bridge.free()
+
+	if has_logger:
+		var collector = load("res://addons/sceneguard/runtime_logs.gd").new()
+		_expect(collector.capacity() == 200, "Expected runtime log buffer capacity 200")
+		collector._log_error("fn", "res://a.gd", 4, "code only", "", false, 0, [])
+		collector._log_error("", "", 0, "", "", false, 2, [])
+		collector._log_error("f", "res://b.gd", 3, "x", "warning text", false, 1, [])
+		collector._log_error("f", "res://shader.gd", 9, "shader broke", "", false, 3, [])
+		collector._log_error("f", "", 0, "bad\u0001text\nnext", "", false, 0, [])
+		var snap: Dictionary = collector.snapshot(10)
+		var entries: Array = snap.get("entries", [])
+		_expect(int(snap.get("buffered", -1)) == 5, "Expected five buffered entries")
+		_expect(entries.size() == 5, "Expected snapshot to return five entries")
+		_expect(str(entries[0].get("message", "")) == "code only", "Expected code used when rationale is empty")
+		_expect(str(entries[1].get("message", "")) == "Unknown error", "Expected fallback message for an empty error")
+		_expect(str(entries[1].get("level", "")) == "script", "Expected script level for type 2")
+		_expect(str(entries[2].get("level", "")) == "warning", "Expected warning level for type 1")
+		_expect(str(entries[3].get("level", "")) == "shader", "Expected shader level for type 3")
+		_expect(str(entries[4].get("message", "")) == "badtext\nnext", "Expected control characters stripped except newline")
+		var limited: Dictionary = collector.snapshot(2)
+		var limited_entries: Array = limited.get("entries", [])
+		_expect(limited_entries.size() == 2, "Expected snapshot limit 2")
+		_expect(str(limited_entries[0].get("level", "")) == "shader", "Expected snapshot entries oldest first")
+		_expect(str(limited_entries[1].get("message", "")) == "badtext\nnext", "Expected latest entry last")
+		var long_text := "x".repeat(1500)
+		collector._log_error("f", "", 0, long_text, "", false, 0, [])
+		var clipped: Dictionary = collector.snapshot(1)
+		var clipped_msg := str(clipped.get("entries", [])[0].get("message", ""))
+		_expect(clipped_msg.length() == 1000, "Expected long message clipped to 1000 chars, got %d" % clipped_msg.length())
+		_expect(clipped_msg.ends_with("..."), "Expected clipped message to end with ellipsis")
+		for i in range(205):
+			collector._log_error("f", "", 0, "entry %d" % i, "", false, 0, [])
+		var after: Dictionary = collector.snapshot(5)
+		_expect(int(after.get("buffered", -1)) == 200, "Expected ring buffer to keep 200 entries")
+		_expect(int(after.get("dropped", -1)) == 11, "Expected dropped count to track overflow, got %d" % int(after.get("dropped", -1)))
+		var last_entries: Array = after.get("entries", [])
+		_expect(str(last_entries[last_entries.size() - 1].get("message", "")) == "entry 204", "Expected newest entry last")
+		collector = null
+	else:
+		_expect(not ClassDB.class_exists("Logger"), "Expected Logger class to be absent before Godot 4.5")

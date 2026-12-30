@@ -96,6 +96,7 @@
                     </button>
                   </div>
                   <p>If the scene is huge, lower <code>depth</code> (default 16) to skip deep branches, or lower <code>max_issues</code> (default 100) to keep the list short. If two Godot projects are connected, add <code>project: "YourGame"</code> with the name from the error.</p>
+                  <p>For extra context, ask the agent to call <code>get_scene_tree</code> on the same root (depth 8 and 200 nodes by default), or <code>get_runtime_logs</code> while the game runs to see recent engine errors and warnings. Runtime logs need Godot 4.5 or newer and the runtime autoload.</p>
                 </div>
               </li>
 
@@ -135,7 +136,7 @@
                 <p class="hint"><strong>Keep a human in the loop:</strong> treat the audit as a fast first pass, then look at the scene in Godot.</p>
               </li>
             </ul>
-            <p>Under the hood, SceneGuard is one read-only MCP tool on localhost plus a small addon inside your project. There are no tools for editing scenes, reading files, running commands, or taking screenshots. If you want the details, the <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/tests/godot/sceneguard_core_test.gd">Godot core integration test</a> and the <a href="https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml">CI workflow</a> are both public.</p>
+            <p>Under the hood, SceneGuard is three read-only MCP tools on localhost plus a small addon inside your project. <code>audit_scene</code> finds layout, signal, and NodePath issues. <code>get_scene_tree</code> lists nodes, classes, visibility, and attached scripts, which helps when a fix needs a path the audit did not mention. <code>get_runtime_logs</code> returns recent errors and warnings from the running game on Godot 4.5 or newer; on 4.3 and 4.4 it says it is unsupported instead of failing. There are no tools for editing scenes, reading files, running commands, or taking screenshots. If you want the details, the <a href="https://github.com/ONIONS-X/sceneguard-mcp/blob/main/tests/godot/sceneguard_core_test.gd">Godot core integration test</a> and the <a href="https://github.com/ONIONS-X/sceneguard-mcp/actions/workflows/ci.yml">CI workflow</a> are both public.</p>
           </article>
 
           <nav class="pager" aria-label="Guide pages">
