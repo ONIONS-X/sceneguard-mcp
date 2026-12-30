@@ -76,6 +76,12 @@ function rawToString(data: RawData): string {
   return Buffer.from(data).toString("utf8");
 }
 
+const RESULT_TYPE_BY_KIND: Record<RequestKind, string> = {
+  audit: "audit_result",
+  tree: "scene_tree_result",
+  logs: "runtime_logs_result",
+};
+
 function resultKindForType(type: unknown): RequestKind | null {
   if (type === "audit_result") return "audit";
   if (type === "scene_tree_result") return "tree";
@@ -320,6 +326,26 @@ export class GodotBridge {
         `[sceneguard] connected role=${client.role} project=${parsed.project} godot=${parsed.godot} v=${parsed.version}`,
       );
       return;
+    }
+
+    // A response carrying the pending request id but the wrong result type is a
+    // protocol mismatch, not a stray message. Fail fast instead of waiting for
+    // the timeout.
+    const active = this.pendingByWs.get(ws);
+    if (active && parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const v = parsed as Record<string, unknown>;
+      if (v.id === active.id && v.type !== RESULT_TYPE_BY_KIND[active.kind]) {
+        const pending = this.finishPending(ws, active.kind, active.id);
+        if (pending) {
+          pending.resolve(
+            toError(
+              "BAD_RESPONSE",
+              `Expected ${RESULT_TYPE_BY_KIND[active.kind]} from Godot, got ${String(v.type)}`,
+            ),
+          );
+          return;
+        }
+      }
     }
 
     if (isAuditResponseMessage(parsed)) {

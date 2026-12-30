@@ -172,25 +172,38 @@ static func _collect_nodes(root: Node, node: Node, d: int, max_depth: int, out: 
 			_collect_nodes(root, child, d + 1, max_depth, out)
 
 static func build_tree(root: Node, source: String, depth: int, max_nodes: int) -> Dictionary:
-	var tree_nodes: Array[Dictionary] = []
-	var state := {"nodes": tree_nodes, "truncated": false}
-	_collect_tree_nodes(root, root, 0, depth, max_nodes, state)
-	var collected: Array[Dictionary] = state["nodes"]
+	# Breadth-first so a small max_nodes shows the top levels before deep branches.
+	var nodes: Array[Dictionary] = []
+	var queue: Array = [[root, 0]]
+	var head := 0
+	var truncated := false
+	while head < queue.size():
+		if nodes.size() >= max_nodes:
+			truncated = true
+			break
+		var item: Array = queue[head]
+		head += 1
+		var node: Node = item[0]
+		var d: int = item[1]
+		nodes.append(_tree_entry(root, node, d))
+		if d >= depth:
+			continue
+		var children := node.get_children()
+		for i in range(children.size()):
+			var child = children[i]
+			if child is Node:
+				queue.append([child, d + 1])
 	return {
 		"root": _root_label(root, source),
 		"source": source,
-		"nodes": collected,
+		"nodes": nodes,
 		"stats": {
-			"returned": collected.size(),
-			"truncated": bool(state["truncated"]),
+			"returned": nodes.size(),
+			"truncated": truncated,
 		},
 	}
 
-static func _collect_tree_nodes(root: Node, node: Node, d: int, max_depth: int, max_nodes: int, state: Dictionary) -> void:
-	var tree_nodes: Array[Dictionary] = state["nodes"]
-	if tree_nodes.size() >= max_nodes:
-		state["truncated"] = true
-		return
+static func _tree_entry(root: Node, node: Node, d: int) -> Dictionary:
 	var entry := {
 		"path": _rel_path(root, node),
 		"class": node.get_class(),
@@ -203,17 +216,7 @@ static func _collect_tree_nodes(root: Node, node: Node, d: int, max_depth: int, 
 		var script_path := (script_value as Script).resource_path
 		if script_path != "":
 			entry["script"] = script_path
-	tree_nodes.append(entry)
-	if d >= max_depth:
-		return
-	var children := node.get_children()
-	for i in range(children.size()):
-		if tree_nodes.size() >= max_nodes:
-			state["truncated"] = true
-			return
-		var child = children[i]
-		if child is Node:
-			_collect_tree_nodes(root, child, d + 1, max_depth, max_nodes, state)
+	return entry
 
 static func logs_result(supported: bool, entries: Array, buffered: int, dropped: int, capacity: int, reason: String = "") -> Dictionary:
 	var out := {

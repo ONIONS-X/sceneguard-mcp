@@ -577,6 +577,15 @@ test("get_scene_tree error and malformed responses", async () => {
             error: { code: "BAD_ROOT", msg: "Node path not found: /nope" },
           }),
         );
+      } else if (mode === "wrong-type") {
+        ws.send(
+          JSON.stringify({
+            type: "audit_result",
+            id: msg.id,
+            ok: false,
+            error: { code: "BAD_ROOT", msg: "wrong result type" },
+          }),
+        );
       } else {
         ws.send(
           JSON.stringify(
@@ -597,6 +606,14 @@ test("get_scene_tree error and malformed responses", async () => {
       const bad = await bridge.getSceneTree({ root: "scene", depth: 8, max_nodes: 200 });
       assert.equal(bad.ok, false);
       assert.equal(bad.error.code, "BAD_RESPONSE");
+
+      mode = "wrong-type";
+      const started = Date.now();
+      const mismatch = await bridge.getSceneTree({ root: "scene", depth: 8, max_nodes: 200 });
+      assert.equal(mismatch.ok, false);
+      assert.equal(mismatch.error.code, "BAD_RESPONSE");
+      assert.match(mismatch.error.msg, /Expected scene_tree_result from Godot, got audit_result/);
+      assert.ok(Date.now() - started < 1500, "wrong result type should fail fast, not wait for TIMEOUT");
     } finally {
       await closeWs(ws);
     }
@@ -769,6 +786,36 @@ test("get_runtime_logs malformed responses are rejected", async () => {
       result: { ...base.result, entries: [{ level: "error", message: "bad\u0001text" }] },
     }),
     false,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: {
+        ...base.result,
+        entries: [{ level: "error", message: "line one", function: "bad\nfn" }],
+      },
+    }),
+    false,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: {
+        ...base.result,
+        entries: [{ level: "error", message: "line one", file: "res://bad\tfile.gd" }],
+      },
+    }),
+    false,
+  );
+  assert.equal(
+    isRuntimeLogsResponseMessage({
+      ...base,
+      result: {
+        ...base.result,
+        entries: [{ level: "error", message: "line one\r\nline\ttwo", function: "ok_fn", file: "res://ok.gd" }],
+      },
+    }),
+    true,
   );
   assert.equal(
     isRuntimeLogsResponseMessage({

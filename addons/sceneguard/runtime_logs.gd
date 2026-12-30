@@ -25,12 +25,12 @@ func _log_error(function: String, file: String, line: int, code: String, rationa
 		level = "shader"
 	var entry := {
 		"level": level,
-		"message": _clean(message, MAX_MESSAGE),
+		"message": _clean(message, MAX_MESSAGE, true),
 	}
-	var function_text := _clean(function, MAX_FUNCTION)
+	var function_text := _clean(function, MAX_FUNCTION, false)
 	if function_text != "":
 		entry["function"] = function_text
-	var file_text := _clean(file, MAX_FILE)
+	var file_text := _clean(file, MAX_FILE, false)
 	if file_text != "":
 		entry["file"] = file_text
 	if line > 0:
@@ -46,7 +46,7 @@ func _log_message(_message: String, _error: bool) -> void:
 	# Only the error/warning stream is collected; regular print output is noisy.
 	pass
 
-func _clean(value: String, max_len: int) -> String:
+func _clean(value: String, max_len: int, allow_whitespace: bool) -> String:
 	var trimmed := value
 	var clipped := false
 	if trimmed.length() > max_len:
@@ -55,7 +55,7 @@ func _clean(value: String, max_len: int) -> String:
 	var out := ""
 	for i in range(trimmed.length()):
 		var code := trimmed.unicode_at(i)
-		if code == 9 or code == 10 or code == 13:
+		if allow_whitespace and (code == 9 or code == 10 or code == 13):
 			out += trimmed[i]
 		elif code >= 32 and code != 127:
 			out += trimmed[i]

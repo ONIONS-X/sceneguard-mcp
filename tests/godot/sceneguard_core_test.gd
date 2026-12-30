@@ -708,6 +708,34 @@ func _test_scene_tree() -> void:
 	var exact := Core.build_tree(scene, "running", 8, 5)
 	_expect(exact.get("stats", {}).get("truncated", true) == false, "Expected exact node count not to report truncated")
 
+	var order_scene := _new_scene("OrderProbe", Vector2(200, 200))
+	var branch := Control.new()
+	branch.name = "Branch"
+	order_scene.add_child(branch)
+	var deep := Control.new()
+	deep.name = "Deep"
+	branch.add_child(deep)
+	var leaf := Control.new()
+	leaf.name = "Leaf"
+	deep.add_child(leaf)
+	var sibling := Control.new()
+	sibling.name = "Sibling"
+	order_scene.add_child(sibling)
+	await process_frame
+	var bfs := Core.build_tree(order_scene, "running", 8, 100)
+	var bfs_paths: Array[String] = []
+	for entry in bfs.get("nodes", []):
+		bfs_paths.append(str(entry.get("path", "")))
+	_expect(bfs_paths == ["OrderProbe", "Branch", "Sibling", "Branch/Deep", "Branch/Deep/Leaf"], "Expected breadth-first node order, got %s" % str(bfs_paths))
+	var bfs_capped := Core.build_tree(order_scene, "running", 8, 3)
+	var capped_paths: Array[String] = []
+	for entry in bfs_capped.get("nodes", []):
+		capped_paths.append(str(entry.get("path", "")))
+	_expect(capped_paths == ["OrderProbe", "Branch", "Sibling"], "Expected capped breadth-first tree to keep the top levels first, got %s" % str(capped_paths))
+	_expect(bfs_capped.get("stats", {}).get("truncated", false) == true, "Expected capped breadth-first tree to report truncated")
+	_dispose(order_scene)
+	await process_frame
+
 	var parsed := Core.parse_tree_request({"type": "get_scene_tree", "id": "t1"})
 	_expect(parsed.get("ok", false) == true, "Expected parse_tree_request to accept get_scene_tree")
 	_expect(str(parsed.get("root", "")) == "scene", "Expected tree default root scene")
@@ -759,6 +787,14 @@ func _test_runtime_logs() -> void:
 	var bridge_logs: Dictionary = bridge._logs_result(10)
 	if has_logger:
 		_expect(bridge_logs.get("supported", false) == true, "Expected runtime log capture to start on Godot 4.5+")
+		push_warning("sceneguard logger wiring probe")
+		var wired: Dictionary = bridge._logs_result(10)
+		var wired_found := false
+		for candidate in wired.get("entries", []):
+			if str(candidate.get("message", "")) == "sceneguard logger wiring probe":
+				wired_found = true
+				_expect(str(candidate.get("level", "")) == "warning", "Expected wired push_warning level warning")
+		_expect(wired_found, "Expected OS.add_logger to receive a real push_warning call")
 		bridge._log_collector._log_error("fn", "res://x.gd", 12, "code text", "rationale text", false, 1, [])
 		var with_log: Dictionary = bridge._logs_result(10)
 		var entries: Array = with_log.get("entries", [])
@@ -784,7 +820,7 @@ func _test_runtime_logs() -> void:
 		collector._log_error("", "", 0, "", "", false, 2, [])
 		collector._log_error("f", "res://b.gd", 3, "x", "warning text", false, 1, [])
 		collector._log_error("f", "res://shader.gd", 9, "shader broke", "", false, 3, [])
-		collector._log_error("f", "", 0, "bad\u0001text\nnext", "", false, 0, [])
+		collector._log_error("fn\nname", "res://f\tile.gd", 0, "bad\u0001text\nnext", "", false, 0, [])
 		var snap: Dictionary = collector.snapshot(10)
 		var entries: Array = snap.get("entries", [])
 		_expect(int(snap.get("buffered", -1)) == 5, "Expected five buffered entries")
@@ -795,6 +831,8 @@ func _test_runtime_logs() -> void:
 		_expect(str(entries[2].get("level", "")) == "warning", "Expected warning level for type 1")
 		_expect(str(entries[3].get("level", "")) == "shader", "Expected shader level for type 3")
 		_expect(str(entries[4].get("message", "")) == "badtext\nnext", "Expected control characters stripped except newline")
+		_expect(str(entries[4].get("function", "")) == "fnname", "Expected control characters stripped from log function")
+		_expect(str(entries[4].get("file", "")) == "res://file.gd", "Expected control characters stripped from log file")
 		var limited: Dictionary = collector.snapshot(2)
 		var limited_entries: Array = limited.get("entries", [])
 		_expect(limited_entries.size() == 2, "Expected snapshot limit 2")
